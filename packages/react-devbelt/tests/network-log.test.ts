@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import {
   clearNetworkLog,
+  entryMatches,
   formatAsCurl,
   formatAsFetch,
   formatEntryForAgent,
@@ -314,4 +315,29 @@ test("a replay leaves redacted headers out unless the app supplies them", () => 
     FakeXhr.prototype.setRequestHeader = original;
     installNetworkLog({ replayHeaders: () => null });
   }
+});
+
+test("entryMatches searches URL, headers and both bodies", () => {
+  const entry = {
+    id: 1,
+    method: "POST",
+    url: "https://api.test/orders",
+    status: 500,
+    startedAt: 0,
+    duration: 5,
+    pageUrl: "/",
+    viewport: "Desktop",
+    requestHeaders: { "x-trace": "abc123" },
+    requestBody: '{"sku":"Widget-9"}',
+    responseHeaders: { "content-type": "application/json" },
+    responseBody: '{"error":"Out of stock"}',
+  };
+  expect(entryMatches(entry, "")).toBe(true);
+  expect(entryMatches(entry, "orders")).toBe(true);
+  expect(entryMatches(entry, "500")).toBe(true);
+  expect(entryMatches(entry, "widget-9")).toBe(true);
+  expect(entryMatches(entry, "out of stock")).toBe(true);
+  expect(entryMatches(entry, "abc123")).toBe(true);
+  expect(entryMatches(entry, "x-trace")).toBe(true);
+  expect(entryMatches(entry, "nope")).toBe(false);
 });

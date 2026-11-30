@@ -346,6 +346,28 @@ const STATUS_TEXT: Record<number, string> = {
 
 const MAX_COPY_BODY = 20_000;
 
+/**
+ * Whether a search text appears anywhere in the entry: method, URL, status,
+ * header names and values, and both bodies. `needle` must be lowercase.
+ * Redacted headers hold masked values, so a search never reveals a secret.
+ */
+export function entryMatches(entry: NetworkEntry, needle: string): boolean {
+  if (!needle) return true;
+  const has = (text: string | null) =>
+    text != null && text.toLowerCase().includes(needle);
+  const hasHeader = (headers: Record<string, string>) =>
+    Object.entries(headers).some(
+      ([name, value]) => has(name) || has(value) || has(`${name}: ${value}`),
+    );
+  return (
+    has(`${entry.method} ${entry.url} ${entry.status ?? ""}`) ||
+    has(entry.requestBody) ||
+    has(entry.responseBody) ||
+    hasHeader(entry.requestHeaders) ||
+    hasHeader(entry.responseHeaders)
+  );
+}
+
 export function isFailedEntry(entry: NetworkEntry): boolean {
   return entry.status === 0 || (entry.status ?? 0) >= 400;
 }
