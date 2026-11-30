@@ -35,21 +35,28 @@ It floats over your app. It lives in a **shadow root** with its own stylesheet: 
 
 ## 📦 Install
 
+Needs React 19+. Built on [ui-sdk](https://ui-sdk.dev) and bundles it. Nothing else to install.
+
+### 🚀 Get started (npx)
+
+From your project's folder:
+
 ```bash
 npx react-devbelt init
 ```
 
-It reads your project (Next.js App or Pages Router, Vite, Create React App), installs `react-devbelt` with the package manager your lockfile uses, and wires up the toolbar. It asks which opt-in tools to add (Storage, Breakpoint, Capture); pick any and it writes a `devbelt.tsx` that holds the plugin list. It shows every file it will touch and asks first. Pass `--yes` to skip the questions, `--plugins storage,capture` to choose tools without the picker, or `--skip-install` to only edit files. Anything it can't edit safely, it tells you to do by hand.
+It reads your project (Next.js App or Pages Router, Vite, Create React App), installs `react-devbelt` with the package manager your lockfile uses, and wires up the toolbar. It asks which opt-in tools to add (Storage, Breakpoint, Capture); pick any and it writes a `devbelt.tsx` that holds the plugin list. It shows every file it will touch and asks first. Anything it can't edit safely, it tells you to do by hand.
 
-Prefer to do it yourself:
+| Flag | What it does |
+| --- | --- |
+| `-y`, `--yes` | Skip the questions and accept the plan |
+| `--plugins storage,capture` | Choose opt-in tools without the picker (`none` for no extras) |
+| `--skip-install` | Only edit files, don't install the package |
+| `--cwd <dir>` | Run in another folder |
 
-```bash
-npm install -D react-devbelt
-```
+Running it again is safe: it only changes what isn't set up yet.
 
-Needs React 19+. Built on [ui-sdk](https://ui-sdk.dev) and bundles it. Nothing else to install.
-
-### 🤖 Let an agent do it
+### 🤖 Agent installation
 
 Paste this into Claude Code, Cursor, Codex or any coding agent, from your project's folder. It sets up the default toolbar and leaves the rest alone.
 
@@ -68,6 +75,14 @@ Install react-devbelt, a dev-only toolbar, in this project. Docs: https://github
 ```
 
 Want the opt-in tools (`storage()`, `breakpoint()`, `capture()`) later? Ask the agent to follow [Choosing and configuring plugins](#-choosing-and-configuring-plugins).
+
+### 🔧 Manual installation
+
+```bash
+npm install -D react-devbelt
+```
+
+Then set it up for your framework in the Next.js or React sections below. To pick tools or tune them, see [Choosing and configuring plugins](#-choosing-and-configuring-plugins).
 
 ## ▲ Next.js (16.3+)
 
