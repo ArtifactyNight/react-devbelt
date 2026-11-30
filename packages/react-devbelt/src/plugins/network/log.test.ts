@@ -292,6 +292,51 @@ test("fetch calls are logged with their bodies, and masked credentials", async (
   }
 });
 
+test("logging a fetch never uses up the body the real call needs", async () => {
+  const original = window.fetch;
+  const seen: Array<{ input: unknown; init?: RequestInit }> = [];
+  window.fetch = (async (input: unknown, init?: RequestInit) => {
+    seen.push({ input, init });
+    // like the real fetch, fail when the body was already taken
+    const r = input instanceof Request ? input : null;
+    if (r?.bodyUsed) throw new TypeError("body already used");
+    const stream = init?.body as ReadableStream | undefined;
+    if (stream instanceof ReadableStream && stream.locked) {
+      throw new TypeError("stream is locked");
+    }
+    return new Response("{}", {
+      headers: { "content-type": "application/json" },
+    });
+  }) as typeof fetch;
+  const key = "__devbeltFetchPatched";
+  delete (window as unknown as Record<string, unknown>)[key];
+  installNetworkLog();
+  try {
+    const req = new Request("https://api.test/r", {
+      method: "POST",
+      headers: { "x-a": "1" },
+      body: "hi",
+    });
+    await window.fetch(req);
+    const stream = new ReadableStream();
+    await window.fetch("https://api.test/s", {
+      method: "POST",
+      body: stream,
+      duplex: "half",
+    } as RequestInit);
+
+    expect(seen).toHaveLength(2);
+    // newest first
+    const [second, first] = getNetworkEntries();
+    expect(first).toMatchObject({ method: "POST", url: "https://api.test/r" });
+    expect(first.requestHeaders["x-a"]).toBe("1");
+    expect(second).toMatchObject({ method: "POST", url: "https://api.test/s" });
+  } finally {
+    window.fetch = original;
+    delete (window as unknown as Record<string, unknown>)[key];
+  }
+});
+
 test("a replay leaves redacted headers out unless the app supplies them", () => {
   request("get", "https://api.test/r");
   const [entry] = getNetworkEntries();
