@@ -72,8 +72,10 @@ export function createHostStore<T extends { id: number }>(
     if (!options.persistKey) return [];
     try {
       const raw = host.sessionStorage.getItem(options.persistKey);
-      const parsed = raw ? (JSON.parse(raw) as T[]) : [];
-      return options.revive ? parsed.map(options.revive) : parsed;
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      // A value saved by another version or by hand may not be a list.
+      if (!Array.isArray(parsed)) return [];
+      return options.revive ? (parsed as T[]).map(options.revive) : (parsed as T[]);
     } catch {
       return [];
     }
