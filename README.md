@@ -56,6 +56,14 @@ It reads your project (Next.js App or Pages Router, Vite, Create React App), ins
 
 Running it again is safe: it only changes what isn't set up yet.
 
+To update later:
+
+```bash
+npx react-devbelt upgrade
+```
+
+It moves `react-devbelt`, and `devbelt-plugin-tanstack-query` if you use it, to the latest version with your package manager, keeping each in its section of `package.json`. It shows what will change, links the changelog when a release may break (any minor bump while on `0.x`), and asks first. `-y` and `--cwd` work here too.
+
 ### 🤖 Agent installation
 
 Paste this into Claude Code, Cursor, Codex or any coding agent, from your project's folder. It sets up the default toolbar and leaves the rest alone.
