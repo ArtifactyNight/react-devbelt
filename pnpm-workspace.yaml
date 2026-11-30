@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - examples/*
+  - apps/*
 allowBuilds:
   '@parcel/watcher': true
   esbuild: true
