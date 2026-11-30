@@ -175,16 +175,28 @@ function installFetchLog() {
     let id: number | null = null;
     const startedAt = performance.now();
     try {
-      const request = new Request(input, init);
+      // Read the call's parts without building a `Request`: that would take
+      // over a body stream (or a `Request` input) and the real call would then
+      // fail with "body already used".
+      const source = typeof Request !== "undefined" && input instanceof Request;
+      const headers = new Headers(source ? input.headers : undefined);
+      new Headers(init?.headers).forEach((value, name) =>
+        headers.set(name, value),
+      );
+      const rawUrl = source
+        ? input.url
+        : input instanceof URL
+          ? input.href
+          : String(input);
       id = add({
-        method: request.method.toUpperCase(),
-        url: new URL(request.url, window.location.href).href,
+        method: (init?.method ?? (source ? input.method : "GET")).toUpperCase(),
+        url: new URL(rawUrl, window.location.href).href,
         status: null,
         startedAt: Date.now(),
         duration: null,
         pageUrl: window.location.href,
         viewport: describeViewport(),
-        requestHeaders: headersToRecord(request.headers),
+        requestHeaders: headersToRecord(headers),
         // Only what the caller passed as `init.body` is read back; a Request
         // body is a stream and cannot be read without consuming it.
         requestBody: capInMemory(serializeBody(init?.body)),
