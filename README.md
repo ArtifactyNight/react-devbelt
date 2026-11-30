@@ -36,6 +36,14 @@ It floats over your app. It lives in a **shadow root** with its own stylesheet: 
 ## 📦 Install
 
 ```bash
+npx react-devbelt init
+```
+
+It reads your project (Next.js App or Pages Router, Vite, Create React App), installs `react-devbelt` with the package manager your lockfile uses, and wires up the toolbar. It asks which opt-in tools to add (Storage, Breakpoint, Capture); pick any and it writes a `devbelt.tsx` that holds the plugin list. It shows every file it will touch and asks first. Pass `--yes` to skip the questions, `--plugins storage,capture` to choose tools without the picker, or `--skip-install` to only edit files. Anything it can't edit safely, it tells you to do by hand.
+
+Prefer to do it yourself:
+
+```bash
 npm install -D react-devbelt
 ```
 
