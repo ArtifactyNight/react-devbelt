@@ -1,5 +1,11 @@
 # react-devbelt
 
+## 0.4.1
+
+### Patch Changes
+
+- 7f12153: Fix the network plugin breaking `fetch` calls that pass a `Request` or a stream body (as oRPC and similar clients do), which made queries fail and retry.
+
 ## 0.4.0
 
 ### Minor Changes
