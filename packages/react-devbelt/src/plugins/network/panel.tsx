@@ -49,6 +49,7 @@ import {
   clearNetworkLog,
   COPY_PARTS_DEFAULT,
   formatAsCurl,
+  entryMatches,
   formatAsFetch,
   formatEntryForAgent,
   getNetworkEntries,
@@ -557,10 +558,7 @@ export function NetworkPanel() {
       (e) =>
         (!errorsOnly || isFailed(e)) &&
         (methods.length === 0 || methods.includes(e.method)) &&
-        (!needle ||
-          `${e.method} ${e.url} ${e.status ?? ""}`
-            .toLowerCase()
-            .includes(needle)),
+        entryMatches(e, needle),
     );
   }, [entries, query, errorsOnly, methods]);
 
@@ -579,7 +577,7 @@ export function NetworkPanel() {
         </span>
         <Input
           aria-label="Filter requests"
-          placeholder="Filter by method, URL or status"
+          placeholder="Search URL, headers or bodies"
           value={query}
           onValueChange={(value) => setQuery(value)}
           className="ms-auto h-7 w-56 min-w-0 rounded-md border border-line bg-hover-subtle px-2 text-xs text-fg placeholder:text-fg-disabled focus-visible:outline-2 focus-visible:outline-focus"
