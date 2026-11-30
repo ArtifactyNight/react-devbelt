@@ -93,12 +93,55 @@ const grabbable = (candidate: Element) =>
 /**
  * `isElementGrabbable` only understands the host document: it rejects every
  * element of the viewport frame. A framed element is picked unless it is our
- * own UI or a document root.
+ * own UI, a document root, invisible, or a transparent layer laid over the
+ * whole page (a scrim or a dev tool's canvas), which would hide what is below.
  */
-const grabbableInFrame = (candidate: Element) =>
-  !candidate.closest("[data-react-grab-ignore]") &&
-  candidate !== candidate.ownerDocument.documentElement &&
-  candidate !== candidate.ownerDocument.body;
+const COVERS_PAGE = 0.9;
+
+const grabbableInFrame = (candidate: Element) => {
+  const doc = candidate.ownerDocument;
+  if (
+    candidate.closest("[data-react-grab-ignore]") ||
+    candidate === doc.documentElement ||
+    candidate === doc.body
+  ) {
+    return false;
+  }
+  const view = doc.defaultView;
+  if (!view) return true;
+  const style = view.getComputedStyle(candidate);
+  if (style.visibility === "hidden" || Number.parseFloat(style.opacity) < 0.01) {
+    return false;
+  }
+  if (style.position !== "fixed" && style.position !== "absolute") return true;
+  const clear =
+    style.backgroundColor === "transparent" ||
+    style.backgroundColor === "rgba(0, 0, 0, 0)";
+  if (!clear) return true;
+  const box = candidate.getBoundingClientRect();
+  const { clientWidth, clientHeight } = doc.documentElement;
+  return !(
+    clientWidth > 0 &&
+    clientHeight > 0 &&
+    box.width >= clientWidth * COVERS_PAGE &&
+    box.height >= clientHeight * COVERS_PAGE
+  );
+};
+
+const isPickable = (candidate: Element) =>
+  candidate.ownerDocument === document
+    ? grabbable(candidate)
+    : grabbableInFrame(candidate);
+
+/** Every element under a point, innermost first, looking into open shadow roots. */
+const deepStack = (root: Document | ShadowRoot, x: number, y: number) => {
+  const stack: Element[] = [];
+  for (const el of root.elementsFromPoint(x, y)) {
+    if (el.shadowRoot) stack.push(...deepStack(el.shadowRoot, x, y));
+    stack.push(el);
+  }
+  return stack;
+};
 
 /**
  * Hit test what the viewport shows. While a device frame is up, only the
@@ -114,11 +157,42 @@ const hitTest = (x: number, y: number): Element | null => {
     return null;
   }
   return (
-    doc
-      .elementsFromPoint((x - box.left) / scale, (y - box.top) / scale)
-      .find(grabbableInFrame) ?? null
+    deepStack(doc, (x - box.left) / scale, (y - box.top) / scale).find(
+      grabbableInFrame,
+    ) ?? null
   );
 };
+
+/** The nearest pickable ancestor, hopping over wrappers that are not. */
+const pickableParent = (el: Element) => {
+  let parent = el.parentElement;
+  while (parent && !isPickable(parent)) parent = parent.parentElement;
+  return parent;
+};
+
+/** The first pickable element inside, nearest first. */
+const pickableChild = (el: Element) => {
+  const queue = [...el.children];
+  while (queue.length > 0) {
+    const next = queue.shift()!;
+    if (isPickable(next)) return next;
+    queue.push(...next.children);
+  }
+  return null;
+};
+
+const pickableSibling = (el: Element, step: 1 | -1) => {
+  let sibling = step === 1 ? el.nextElementSibling : el.previousElementSibling;
+  while (sibling && !isPickable(sibling)) {
+    sibling =
+      step === 1 ? sibling.nextElementSibling : sibling.previousElementSibling;
+  }
+  return sibling;
+};
+
+const reducedMotion = () =>
+  typeof matchMedia === "function" &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 type Highlight = { key: number; bounds: ElementBounds; label: string };
 
@@ -136,6 +210,29 @@ function Box({
   label?: string;
   tone: "hover" | "preview" | "selected" | "picked";
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // the click: the box pops out a touch, settles, then fades before Grab closes
+  useEffect(() => {
+    const el = ref.current;
+    if (tone !== "selected" || !el?.animate || reducedMotion()) return;
+    const pop = el.animate(
+      [
+        { transform: "scale(1.04)", opacity: 0.2 },
+        { transform: "scale(1)", opacity: 1 },
+      ],
+      { duration: 180, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+    );
+    const fade = el.animate([{ opacity: 1 }, { opacity: 0 }], {
+      duration: 220,
+      delay: SELECTED_FLASH_MS - 220,
+      easing: "ease-out",
+      fill: "forwards",
+    });
+    return () => {
+      pop.cancel();
+      fade.cancel();
+    };
+  }, [tone]);
   const toneClass = {
     hover: "border-2 border-accent bg-accent/15",
     preview: "border border-accent bg-accent/10",
@@ -146,6 +243,7 @@ function Box({
     tone === "selected" || tone === "picked" ? "bg-success-strong" : "bg-accent-strong";
   return (
     <div
+      ref={ref}
       data-react-grab-ignore
       className={`pointer-events-none fixed z-[9999] ${toneClass}`}
       style={{
@@ -154,6 +252,11 @@ function Box({
         width: bounds.width,
         height: bounds.height,
         borderRadius: bounds.borderRadius,
+        // the hover box glides to the next element instead of jumping
+        transition:
+          tone === "hover" && !reducedMotion()
+            ? "left 120ms cubic-bezier(0.23, 1, 0.32, 1), top 120ms cubic-bezier(0.23, 1, 0.32, 1), width 120ms cubic-bezier(0.23, 1, 0.32, 1), height 120ms cubic-bezier(0.23, 1, 0.32, 1), border-radius 120ms ease-out"
+            : undefined,
       }}
     >
       {label ? (
@@ -187,6 +290,8 @@ export function DevGrabPicker({
   // the first time, the guide is a full card; after "Got it" a one-line reminder
   const [guideOpen, setGuideOpen] = useState(() => !readGuideDismissed());
   const [, setTick] = useState(0);
+  // where ArrowUp came from, so ArrowDown walks back down the same path
+  const climbed = useRef<Element[]>([]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -196,6 +301,16 @@ export function DevGrabPicker({
         // the first Esc closes an open note, the next one leaves Grab
         if (noteFor !== null) setNoteFor(null);
         else onDone("cancelled");
+        return;
+      }
+      const step = navigate(event);
+      if (step) {
+        event.preventDefault();
+        return;
+      }
+      if (event.key === "Enter" && picks.length === 0 && hover && !dragStart) {
+        event.preventDefault();
+        void finish([hover.element], "");
         return;
       }
       if (event.key === "Enter" && picks.length > 0) {
@@ -215,7 +330,7 @@ export function DevGrabPicker({
     return () => window.removeEventListener("keydown", onKey);
     // copyPicks reads the latest picks through this effect's own deps
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onDone, noteFor, picks]);
+  }, [onDone, noteFor, picks, hover, dragStart]);
 
   // Selected elements can move (scroll, layout): follow them while any exist.
   useEffect(() => {
@@ -240,6 +355,46 @@ export function DevGrabPicker({
   }, [picks]);
 
   const pick = hitTest;
+
+  /** Arrow keys walk from the hovered element: up to its parent, down back to a child, sideways to a sibling. */
+  const navigate = (event: KeyboardEvent) => {
+    if (!hover || noteFor !== null || event.metaKey || event.ctrlKey || event.altKey) {
+      return false;
+    }
+    if (event.target instanceof Element && event.target.closest("input, textarea, select")) {
+      return false;
+    }
+    const current = hover.element;
+    let next: Element | null = null;
+    switch (event.key) {
+      case "ArrowUp":
+        next = pickableParent(current);
+        if (next) climbed.current.push(current);
+        break;
+      case "ArrowDown": {
+        const back = climbed.current[climbed.current.length - 1];
+        if (back && current.contains(back)) {
+          next = back;
+          climbed.current.pop();
+        } else {
+          next = pickableChild(current);
+        }
+        break;
+      }
+      case "ArrowLeft":
+        next = pickableSibling(current, -1);
+        break;
+      case "ArrowRight":
+        next = pickableSibling(current, 1);
+        break;
+      default:
+        return false;
+    }
+    if (!next) return true;
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") climbed.current = [];
+    setHover({ element: next, bounds: getElementBounds(next) });
+    return true;
+  };
 
   const dragging =
     dragStart &&
@@ -324,7 +479,7 @@ export function DevGrabPicker({
           return {
             key,
             bounds,
-            label: name ? `<${name}>` : tagLabel(el, bounds),
+            label: `${copied ? "✓ " : ""}${name ? `<${name}>` : tagLabel(el, bounds)}`,
           };
         }),
       );
@@ -402,6 +557,7 @@ export function DevGrabPicker({
     }
     const element = pick(event.clientX, event.clientY);
     if (!element) return setHover(null);
+    if (element !== hover?.element) climbed.current = [];
     setHover((prev) =>
       prev?.element === element
         ? prev

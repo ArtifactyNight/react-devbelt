@@ -25,7 +25,11 @@ const STEPS: { keys: string[]; text: string }[] = [
     keys: [MOD, "Click"],
     text: "Select several elements. Each one gets a note for your AI",
   },
-  { keys: ["Enter"], text: "Copy the selection" },
+  {
+    keys: ["↑", "↓", "←", "→"],
+    text: "Move the highlight to the parent, a child or a sibling",
+  },
+  { keys: ["Enter"], text: "Copy the highlighted element or the selection" },
   { keys: ["Esc"], text: "Cancel" },
 ];
 
