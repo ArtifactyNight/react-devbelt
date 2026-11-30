@@ -4,7 +4,7 @@ import { Button } from "@ui-sdk/react/button";
 import { CrosshairIcon, InfoIcon } from "lucide-react";
 
 import { readString, writeString } from "../../core/storage";
-import { kbdClass } from "../../ui/styles";
+import { kbdClass } from "../../ui/primitives/styles";
 
 const STORAGE_KEY = "grab-guide-dismissed";
 

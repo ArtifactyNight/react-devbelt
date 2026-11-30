@@ -11,11 +11,11 @@ import {
   resolveBreakpoint,
   validateBreakpoints,
   type Breakpoints,
-} from "../../core/breakpoints";
+} from "./breakpoints";
 import { readString, writeString } from "../../core/storage";
-import { definePlugin } from "../../plugin";
-import { MorphText } from "../../ui/morph-text";
-import { toolbarItemClass } from "../../ui/styles";
+import { definePlugin } from "../../plugin-api";
+import { MorphText } from "../../ui/primitives/morph-text";
+import { toolbarItemClass } from "../../ui/primitives/styles";
 import {
   getFrameDocument,
   getViewportState,

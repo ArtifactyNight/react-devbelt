@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-import { defaultAiTools } from "../src/core/ai-tools";
-import type { ToolbarApi } from "../src/plugin";
-import { ToolbarContext } from "../src/ui/context";
+import { defaultAiTools } from "../src/plugins/ai-handoff/ai-tools";
+import type { ToolbarApi } from "../src/plugin-api";
+import { ToolbarContext } from "../src/ui/toolbar/context";
 
 /** A toolbar API that does nothing, for rendering one plugin component alone. */
 export function stubApi(overrides: Partial<ToolbarApi> = {}): ToolbarApi {

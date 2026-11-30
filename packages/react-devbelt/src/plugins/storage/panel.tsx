@@ -8,7 +8,7 @@ import { CheckIcon, EyeIcon, EyeOffIcon, PencilIcon, Trash2Icon, XIcon } from "l
 
 import { isRedacted, redact } from "../../core/redaction";
 import { readString, writeString } from "../../core/storage";
-import { pollCookiesWhileOpen, subscribeStorageChanges } from "../../core/storage-watch";
+import { pollCookiesWhileOpen, subscribeStorageChanges } from "./watch";
 import {
   clearStorageStore,
   deleteStorageEntry,
@@ -20,9 +20,9 @@ import {
   STORAGE_STORES,
   type StorageEntry,
   type StorageStore,
-} from "../../core/storage-view";
-import { JsonCode } from "../../ui/json-code";
-import { iconButtonClass, textButtonClass } from "../../ui/styles";
+} from "./view";
+import { JsonCode } from "../../ui/primitives/json-code";
+import { iconButtonClass, textButtonClass } from "../../ui/primitives/styles";
 
 // List rows stay short. The detail starts clipped too, and Expand shows the rest.
 const PREVIEW_CHARS = 80;

@@ -5,10 +5,10 @@ import { ClipboardListIcon } from "lucide-react";
 
 import { text } from "../../core/agent-tools";
 import { formatDebugBundle } from "../../core/debug-bundle";
-import { definePlugin, type ToolbarApi } from "../../plugin";
-import { useToolbar } from "../../ui/context";
-import { menuIconClass, menuItemClass, menuLabelClass } from "../../ui/more-menu";
-import { MorphText } from "../../ui/morph-text";
+import { definePlugin, type ToolbarApi } from "../../plugin-api";
+import { useToolbar } from "../../ui/toolbar/context";
+import { menuIconClass, menuItemClass, menuLabelClass } from "../../ui/toolbar/more-menu";
+import { MorphText } from "../../ui/primitives/morph-text";
 import { AiToolIcon, createFlash, handOff } from "../ai-handoff";
 
 const flash = createFlash();

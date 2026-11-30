@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { capture } from "../src/plugins";
 import { resetViewportStore } from "../src/plugins/viewport/store";
-import ToolbarImpl from "../src/ui/toolbar";
+import ToolbarImpl from "../src/ui/toolbar/toolbar";
 
 declare global {
   var __UI_SDK_STRICT__: boolean | undefined;

@@ -14,8 +14,8 @@ import {
   subscribeConsoleLog,
   type ConsoleEntry,
   type ConsoleLevel,
-} from "../../core/console-log";
-import { chipClass, iconButtonClass } from "../../ui/styles";
+} from "./log";
+import { chipClass, iconButtonClass } from "../../ui/primitives/styles";
 
 const LEVEL_CLASS: Record<ConsoleLevel, string> = {
   error: "text-danger-fg",

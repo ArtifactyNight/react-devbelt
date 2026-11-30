@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 
-import { resolveBreakpoint } from "../src/core/breakpoints";
+import { resolveBreakpoint } from "../src/plugins/breakpoint/breakpoints";
 import { defaultPlugins, display } from "../src/plugins";
 import { breakpoint } from "../src/plugins/breakpoint";
 import { viewport } from "../src/plugins/viewport";
@@ -16,7 +16,7 @@ import {
 import { StubToolbar } from "./helpers";
 import { writeString } from "../src/core/storage";
 import { VIEWPORT_STORAGE_KEY } from "../src/core/viewports";
-import ToolbarImpl from "../src/ui/toolbar";
+import ToolbarImpl from "../src/ui/toolbar/toolbar";
 
 globalThis.ResizeObserver ??= class {
   observe() {}

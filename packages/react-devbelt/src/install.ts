@@ -1,4 +1,4 @@
-import { installPlugins } from "./install-plugins";
+import { installPlugins } from "./runtime/install-plugins";
 import { defaultPlugins } from "./plugins";
 
 // `import "react-devbelt/install"` is the zero-config form: the built-in plugins,

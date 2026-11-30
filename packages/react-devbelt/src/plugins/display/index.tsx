@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { SlidersHorizontalIcon } from "lucide-react";
 
-import { definePlugin } from "../../plugin";
+import { definePlugin } from "../../plugin-api";
 import {
   getFrameDocument,
   getFrameWindow,

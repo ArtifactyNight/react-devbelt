@@ -5,10 +5,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createAgent } from "@ui-sdk/react/agent";
 
-import type { DevBeltPlugin } from "../src/plugin";
+import type { DevBeltPlugin } from "../src/plugin-api";
 import { defaultPlugins, display, setGrabbing } from "../src/plugins";
 import { resetViewportStore } from "../src/plugins/viewport/store";
-import ToolbarImpl from "../src/ui/toolbar";
+import ToolbarImpl from "../src/ui/toolbar/toolbar";
 
 // Rendered without a shadow root so Testing Library can see inside it.
 function DevViewportSwitcher({
@@ -29,11 +29,11 @@ function DevViewportSwitcher({
 import {
   clearConsoleLog,
   installConsoleLog,
-} from "../src/core/console-log";
+} from "../src/plugins/console/log";
 import {
   clearNetworkLog,
   installNetworkLog,
-} from "../src/core/network-log";
+} from "../src/plugins/network/log";
 
 const grabProps: { current: { appendix?: () => string } | null } = {
   current: null,
@@ -42,7 +42,7 @@ const grabProps: { current: { appendix?: () => string } | null } = {
 // Like the real picker, the stand-in holds Esc while it is on screen.
 vi.mock("../src/plugins/grab/dev-grab-picker", async () => {
   const { useEffect } = await import("react");
-  const { useToolbar } = await import("../src/ui/context");
+  const { useToolbar } = await import("../src/ui/toolbar/context");
   return {
     DevGrabPicker: (props: { appendix?: () => string }) => {
       grabProps.current = props;

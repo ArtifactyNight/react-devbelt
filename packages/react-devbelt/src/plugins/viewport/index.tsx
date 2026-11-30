@@ -33,16 +33,16 @@ import {
   VIEWPORT_SELECT_EVENT,
   VIEWPORTS,
 } from "../../core/viewports";
-import { definePlugin } from "../../plugin";
-import { MorphText } from "../../ui/morph-text";
+import { definePlugin } from "../../plugin-api";
+import { MorphText } from "../../ui/primitives/morph-text";
 import {
   menuIndicatorClass,
   menuItemClass,
   menuLabelClass,
   menuIconClass,
-} from "../../ui/more-menu";
-import { spring } from "../../ui/springs";
-import { kbdClass, toolbarItemClass, tooltipClass } from "../../ui/styles";
+} from "../../ui/toolbar/more-menu";
+import { spring } from "../../ui/vendor/fluid-functionalism/springs";
+import { kbdClass, toolbarItemClass, tooltipClass } from "../../ui/primitives/styles";
 import {
   frameLoaded,
   getFrameWindow,

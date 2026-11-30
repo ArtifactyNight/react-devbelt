@@ -17,19 +17,19 @@ import {
 } from "@ui-sdk/react/tooltip";
 import { CheckIcon, CopyIcon, CrosshairIcon } from "lucide-react";
 
-import type { AiTool } from "../../core/ai-tools";
+import type { AiTool } from "../ai-handoff/ai-tools";
 import { formatRecentProblems } from "../../core/debug-bundle";
 import { readString, writeString } from "../../core/storage";
-import { definePlugin } from "../../plugin";
-import { useToolbar } from "../../ui/context";
-import { MorphText } from "../../ui/morph-text";
+import { definePlugin } from "../../plugin-api";
+import { useToolbar } from "../../ui/toolbar/context";
+import { MorphText } from "../../ui/primitives/morph-text";
 import {
   menuIconClass,
   menuIndicatorClass,
   menuItemClass,
   menuLabelClass,
-} from "../../ui/more-menu";
-import { kbdClass, toolbarItemClass, tooltipClass } from "../../ui/styles";
+} from "../../ui/toolbar/more-menu";
+import { kbdClass, toolbarItemClass, tooltipClass } from "../../ui/primitives/styles";
 import { AiToolIcon, handOff } from "../ai-handoff";
 import { presetOf, useViewportState } from "../viewport/store";
 import { DevGrabPicker } from "./dev-grab-picker";

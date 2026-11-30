@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "@ui-sdk/react/button";
 import { createPortal } from "react-dom";
 
-import { useToolbar } from "../../ui/context";
+import { useToolbar } from "../../ui/toolbar/context";
 import { getFrameDocument, getFrameElement } from "../viewport/store";
 import {
   GrabGuide,

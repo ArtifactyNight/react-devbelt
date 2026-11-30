@@ -15,7 +15,7 @@ import {
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 
 import { CUSTOM_SIZE_LIMITS } from "../../core/viewports";
-import { spring } from "../../ui/springs";
+import { spring } from "../../ui/vendor/fluid-functionalism/springs";
 import { patchDisplay, presetOf, selectViewport, useViewportState } from "../viewport/store";
 
 export type LocaleOptions = {

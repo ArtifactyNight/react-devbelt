@@ -1,4 +1,4 @@
-import type { DevBeltPlugin } from "../plugin";
+import type { DevBeltPlugin } from "../plugin-api";
 import { bundle } from "./bundle";
 import { consolePlugin } from "./console";
 import { display } from "./display";

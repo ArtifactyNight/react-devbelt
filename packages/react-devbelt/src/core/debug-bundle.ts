@@ -2,13 +2,13 @@ import {
   formatConsoleForAgent,
   getConsoleEntries,
   type ConsoleEntry,
-} from "./console-log";
+} from "../plugins/console/log";
 import {
   formatEntryForAgent,
   getNetworkEntries,
   isFailedEntry,
   type NetworkEntry,
-} from "./network-log";
+} from "../plugins/network/log";
 
 /** One line of the bundle's header, e.g. `{ label: "Viewport", value: "iPad 820×1180" }`. */
 export type DebugEntry = { label: string; value: string };

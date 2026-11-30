@@ -3,8 +3,8 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
-import { definePlugin } from "../src/plugin";
-import ToolbarImpl from "../src/ui/toolbar";
+import { definePlugin } from "../src/plugin-api";
+import ToolbarImpl from "../src/ui/toolbar/toolbar";
 
 globalThis.ResizeObserver ??= class {
   observe() {}

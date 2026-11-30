@@ -9,7 +9,7 @@ export {
   type AiOpenDeps,
   type AiOpenResult,
   type AiTool,
-} from "./ai-tools";
+} from "../plugins/ai-handoff/ai-tools";
 export {
   clampLimit,
   errorResult,
@@ -29,7 +29,7 @@ export {
   subscribeConsoleLog,
   type ConsoleEntry,
   type ConsoleLevel,
-} from "./console-log";
+} from "../plugins/console/log";
 export {
   formatDebugBundle,
   formatRecentProblems,
@@ -50,7 +50,7 @@ export {
   subscribeNetworkLog,
   type NetworkEntry,
   type NetworkLogOptions,
-} from "./network-log";
+} from "../plugins/network/log";
 export { readJson, readString, storageKey, writeJson, writeString } from "./storage";
 export { DEFAULT_REDACTION_PATTERN, isRedacted, redact, redactedForm } from "./redaction";
 export {
@@ -65,4 +65,4 @@ export {
   type StorageEntry,
   type StorageStore,
   type StorageViewOptions,
-} from "./storage-view";
+} from "../plugins/storage/view";

@@ -9,9 +9,9 @@ import {
   installNetworkLog,
   isFailedEntry,
   type NetworkLogOptions,
-} from "../../core/network-log";
-import { definePlugin } from "../../plugin";
-import { MorphText } from "../../ui/morph-text";
+} from "./log";
+import { definePlugin } from "../../plugin-api";
+import { MorphText } from "../../ui/primitives/morph-text";
 import { NetworkPanel, useNetworkSummary } from "./panel";
 
 function NetworkBadge() {

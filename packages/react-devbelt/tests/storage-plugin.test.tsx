@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { defaultPlugins, storage } from "../src/plugins";
-import ToolbarImpl from "../src/ui/toolbar";
+import ToolbarImpl from "../src/ui/toolbar/toolbar";
 import { stubApi, StubToolbar } from "./helpers";
 
 const SECRET = "eyJhbGciOi-very-secret";

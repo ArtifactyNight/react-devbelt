@@ -60,10 +60,10 @@ import {
   subscribeNetworkLog,
   type CopyParts,
   type NetworkEntry,
-} from "../../core/network-log";
+} from "./log";
 import { readJson, writeJson } from "../../core/storage";
-import { JsonCode } from "../../ui/json-code";
-import { chipClass, iconButtonClass } from "../../ui/styles";
+import { JsonCode } from "../../ui/primitives/json-code";
+import { chipClass, iconButtonClass } from "../../ui/primitives/styles";
 
 const METHOD_CLASS: Record<string, string> = {
   GET: "text-accent-fg",

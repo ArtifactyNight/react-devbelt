@@ -14,9 +14,9 @@ import {
   resolveStorageStores,
   setStorageEntry,
   type StorageStore,
-} from "../../core/storage-view";
-import { installStorageWatch } from "../../core/storage-watch";
-import { definePlugin } from "../../plugin";
+} from "./view";
+import { installStorageWatch } from "./watch";
+import { definePlugin } from "../../plugin-api";
 import { StoragePanel } from "./panel";
 
 export type StorageOptions = {

@@ -2,8 +2,8 @@
 
 import { afterEach, expect, test, vi } from "vitest";
 
-import { definePlugin } from "../src/plugin";
-import { installPlugins } from "../src/install-plugins";
+import { definePlugin } from "../src/plugin-api";
+import { installPlugins } from "../src/runtime/install-plugins";
 import { withDevBelt } from "../src/next";
 import { registerAgentTools, text } from "../src/core/agent-tools";
 

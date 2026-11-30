@@ -7,9 +7,9 @@ import {
   formatConsoleForAgent,
   getConsoleEntries,
   installConsoleLog,
-} from "../../core/console-log";
-import { definePlugin } from "../../plugin";
-import { MorphText } from "../../ui/morph-text";
+} from "./log";
+import { definePlugin } from "../../plugin-api";
+import { MorphText } from "../../ui/primitives/morph-text";
 import { ConsolePanel, useConsoleSummary } from "./panel";
 
 function ConsoleBadge() {

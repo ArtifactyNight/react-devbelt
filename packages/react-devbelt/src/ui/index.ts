@@ -6,10 +6,10 @@ export {
   kbdClass,
   toolbarItemClass,
   tooltipClass,
-} from "./styles";
-export { JsonCode } from "./json-code";
-export { useToolbar } from "./context";
-export { MorphText } from "./morph-text";
+} from "./primitives/styles";
+export { JsonCode } from "./primitives/json-code";
+export { useToolbar } from "./toolbar/context";
+export { MorphText } from "./primitives/morph-text";
 export * from "@ui-sdk/react/button";
 export * from "@ui-sdk/react/checkbox";
 export * from "@ui-sdk/react/input";

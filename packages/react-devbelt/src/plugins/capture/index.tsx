@@ -23,16 +23,16 @@ import {
 } from "lucide-react";
 
 import { readString, writeString } from "../../core/storage";
-import { definePlugin, type ToolbarApi } from "../../plugin";
-import { useToolbar } from "../../ui/context";
+import { definePlugin, type ToolbarApi } from "../../plugin-api";
+import { useToolbar } from "../../ui/toolbar/context";
 import {
   menuIconClass,
   menuIndicatorClass,
   menuItemClass,
   menuLabelClass,
-} from "../../ui/more-menu";
-import { MorphText } from "../../ui/morph-text";
-import { toolbarItemClass, tooltipClass } from "../../ui/styles";
+} from "../../ui/toolbar/more-menu";
+import { MorphText } from "../../ui/primitives/morph-text";
+import { toolbarItemClass, tooltipClass } from "../../ui/primitives/styles";
 import { createFlash } from "../ai-handoff";
 import { canRecord, startRecording, videoExtension, type ActiveRecording } from "./recorder";
 import {

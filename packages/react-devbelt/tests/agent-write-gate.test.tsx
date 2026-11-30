@@ -4,9 +4,9 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 
 import { text } from "../src/core/agent-tools";
-import { definePlugin, type DevBeltPlugin } from "../src/plugin";
+import { definePlugin, type DevBeltPlugin } from "../src/plugin-api";
 import { defaultPlugins } from "../src/plugins";
-import ToolbarImpl from "../src/ui/toolbar";
+import ToolbarImpl from "../src/ui/toolbar/toolbar";
 
 type Tools = Record<string, (input?: object) => Promise<unknown> | unknown>;
 const tools = () =>
