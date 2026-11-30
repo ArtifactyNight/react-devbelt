@@ -13,3 +13,9 @@ pnpm lint
 - Styles are Tailwind classes in the components, using only the semantic tokens from `packages/react-devbelt/src/ui/css/global.css` (see `DESIGN.md`; no raw palette colours); `scripts/build-css.mjs` compiles them into the shadow-root stylesheet. Run `pnpm build:css` after adding classes if you test without a full build.
 - Try changes in `examples/kitchensink` (`pnpm --filter devbelt-example-kitchensink dev`, every tool switched on), `examples/vite-app` (`pnpm --filter devbelt-example-vite dev`) and `examples/next-app`. Shadow DOM behaviour (popups, focus, styling) is only trustworthy in a real browser, not in jsdom.
 - Add a changeset for user-visible changes: `pnpm changeset`.
+
+## Checks beyond typecheck, test and lint
+
+- `pnpm knip` lists unused files, exports and dependencies (informational).
+- `pnpm --filter react-devbelt test:coverage` writes a v8 coverage report.
+- `pnpm check:prod-strip` (after `pnpm build`) bundles the package for production and fails if the toolbar leaks into `<DevBelt />`.

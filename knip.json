@@ -1,0 +1,11 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    "packages/react-devbelt": {
+      "entry": ["scripts/*.mjs"],
+      "ignore": ["src/ui/vendor/**", "src/ui/css/global.css"],
+      "ignoreDependencies": ["@tailwindcss/cli", "tailwindcss", "tw-animate-css", "next"]
+    },
+    "packages/devbelt-plugin-tanstack-query": {}
+  }
+}
