@@ -120,6 +120,116 @@
   }
 }
 
+/* A 48px fade toward each edge that has more content to scroll. CSS scroll-driven animations keep
+   the true start and end edges crisp and fade them in only once the user scrolls 48px past them. No
+   JavaScript. Browsers without `animation-timeline` (Firefox) get no fade.
+   Two mask layers, each a gradient image 48px taller than the box, are intersected. Sliding a layer
+   moves its fade in or out of the box. This animates `mask-position` instead of a custom property
+   because `@property` does not register inside a shadow root. The base value is "no fade", so a
+   scroller that does not overflow (inactive timeline) stays unmasked. Longhands, not the `animation`
+   shorthand: the shorthand would write a 0s duration, which stalls a scroll timeline. */
+@utility scroll-fade {
+  @supports (animation-timeline: scroll()) {
+    mask-image:
+      linear-gradient(to bottom, transparent, #000 48px),
+      linear-gradient(to top, transparent, #000 48px);
+    mask-size:
+      100% calc(100% + 48px),
+      100% calc(100% + 48px);
+    mask-repeat: no-repeat;
+    mask-composite: intersect;
+    mask-position:
+      0 -48px,
+      0 0;
+    animation-name: scroll-fade-start, scroll-fade-end;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-composition: add;
+    animation-timeline: scroll(self block);
+    animation-range:
+      0 48px,
+      calc(100% - 48px) 100%;
+  }
+}
+
+@utility scroll-fade-x {
+  @supports (animation-timeline: scroll()) {
+    mask-image:
+      linear-gradient(to right, transparent, #000 48px),
+      linear-gradient(to left, transparent, #000 48px);
+    mask-size:
+      calc(100% + 48px) 100%,
+      calc(100% + 48px) 100%;
+    mask-repeat: no-repeat;
+    mask-composite: intersect;
+    mask-position:
+      -48px 0,
+      0 0;
+    animation-name: scroll-fade-start-x, scroll-fade-end-x;
+    animation-duration: auto;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-composition: add;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 48px,
+      calc(100% - 48px) 100%;
+  }
+}
+
+@keyframes scroll-fade-start {
+  from {
+    mask-position:
+      0 0,
+      0 0;
+  }
+  to {
+    mask-position:
+      0 48px,
+      0 0;
+  }
+}
+
+@keyframes scroll-fade-end {
+  from {
+    mask-position:
+      0 0,
+      0 -48px;
+  }
+  to {
+    mask-position:
+      0 0,
+      0 0;
+  }
+}
+
+@keyframes scroll-fade-start-x {
+  from {
+    mask-position:
+      0 0,
+      0 0;
+  }
+  to {
+    mask-position:
+      48px 0,
+      0 0;
+  }
+}
+
+@keyframes scroll-fade-end-x {
+  from {
+    mask-position:
+      0 0,
+      -48px 0;
+  }
+  to {
+    mask-position:
+      0 0,
+      0 0;
+  }
+}
+
 /* Tailwind's reset leaves buttons with the arrow cursor. Everything the toolbar lets you press shows
    the pointer; a utility such as `cursor-grab` or `cursor-default` still wins, being in a later layer. */
 @layer base {
