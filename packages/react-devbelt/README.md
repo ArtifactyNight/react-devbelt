@@ -35,13 +35,28 @@ It floats over your app. It lives in a **shadow root** with its own stylesheet: 
 
 ## 📦 Install
 
-```bash
-npm install -D react-devbelt
-```
-
 Needs React 19+. Built on [ui-sdk](https://ui-sdk.dev) and bundles it. Nothing else to install.
 
-### 🤖 Let an agent do it
+### 🚀 Get started (npx)
+
+From your project's folder:
+
+```bash
+npx react-devbelt init
+```
+
+It reads your project (Next.js App or Pages Router, Vite, Create React App), installs `react-devbelt` with the package manager your lockfile uses, and wires up the toolbar. It asks which opt-in tools to add (Storage, Breakpoint, Capture); pick any and it writes a `devbelt.tsx` that holds the plugin list. It shows every file it will touch and asks first. Anything it can't edit safely, it tells you to do by hand.
+
+| Flag | What it does |
+| --- | --- |
+| `-y`, `--yes` | Skip the questions and accept the plan |
+| `--plugins storage,capture` | Choose opt-in tools without the picker (`none` for no extras) |
+| `--skip-install` | Only edit files, don't install the package |
+| `--cwd <dir>` | Run in another folder |
+
+Running it again is safe: it only changes what isn't set up yet.
+
+### 🤖 Agent installation
 
 Paste this into Claude Code, Cursor, Codex or any coding agent, from your project's folder. It sets up the default toolbar and leaves the rest alone.
 
@@ -54,11 +69,20 @@ Install react-devbelt, a dev-only toolbar, in this project. Docs: https://github
    - Next.js 16.3 or newer: in next.config.ts, wrap the exported config with `withDevBelt` from "react-devbelt/next". In the root layout (app/layout.tsx or src/app/layout.tsx), render `<DevBelt />` from "react-devbelt" once, inside <body> after {children}.
    - Next.js 15 or older: skip withDevBelt. Add `import "react-devbelt/install";` to instrumentation-client.ts (Next 15.3+; create it at the project root, or in src/ if the project uses src/) or to the top of a client entry. Render <DevBelt /> in the root layout as above.
    - Vite, Create React App or any other React app: make `import "react-devbelt/install";` the first import of the entry file (for example src/main.tsx), and render <DevBelt /> next to <App />.
-4. Keep every other setting and file as it is. Do not wrap <DevBelt /> in an environment check: it renders nothing on the server and in production builds by itself.
-5. Run the type check, start the dev server, and open the app. Confirm the toolbar shows at the bottom of the page. Then tell me which files you changed. Do not commit.
+4. Look for other dev tools this toolbar can replace: @tanstack/react-query-devtools, react-grab, react-scan, eruda, vconsole, a React Query or Redux devtools panel, or similar. List what you find with the file where each is mounted, then ask me whether to remove each one or keep it. Do not remove anything until I answer. If I say remove, delete the import, the mounted component and the dependency.
+5. Keep every other setting and file as it is. Do not wrap <DevBelt /> in an environment check: it renders nothing on the server and in production builds by itself.
+6. Run the type check, start the dev server, and open the app. Confirm the toolbar shows at the bottom of the page. Then tell me which files you changed. Do not commit.
 ```
 
 Want the opt-in tools (`storage()`, `breakpoint()`, `capture()`) later? Ask the agent to follow [Choosing and configuring plugins](#-choosing-and-configuring-plugins).
+
+### 🔧 Manual installation
+
+```bash
+npm install -D react-devbelt
+```
+
+Then set it up for your framework in the Next.js or React sections below. To pick tools or tune them, see [Choosing and configuring plugins](#-choosing-and-configuring-plugins).
 
 ## ▲ Next.js (16.3+)
 

@@ -30,4 +30,16 @@ export default defineConfig([
     splitting: false,
     clean: false,
   },
+  {
+    // `npx react-devbelt init`. Clack and picocolors are bundled, so the CLI adds no dependencies
+    entry: { cli: "src/cli/index.ts" },
+    format: ["esm"],
+    platform: "node",
+    target: "node22",
+    dts: false,
+    splitting: false,
+    clean: false,
+    noExternal: ["@clack/prompts", "@clack/core", "picocolors", "sisteransi"],
+    banner: { js: "#!/usr/bin/env node" },
+  },
 ]);
