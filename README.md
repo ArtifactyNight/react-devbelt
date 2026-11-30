@@ -17,6 +17,19 @@
 
 It floats over your app. It lives in a **shadow root** with its own stylesheet: no Tailwind needed, your CSS untouched. Dev-only: production builds contain none of it.
 
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/network.png" alt="The Belt over a page, with the Network window open showing requests and a waterfall" width="900">
+
+</div>
+
+<table>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/console.png" alt="The Console window listing an error and a warning"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/viewport.png" alt="The page framed as a phone with the Viewport size buttons in the Belt"></td>
+  </tr>
+</table>
+
 > ⚠️ `0.x`. The plugin API (`apiVersion: 1`) is the part most likely to change before 1.0.
 
 ## ✨ What you get
