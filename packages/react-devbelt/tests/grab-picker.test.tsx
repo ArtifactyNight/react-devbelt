@@ -394,3 +394,25 @@ test("hovering says what a click will do", async () => {
   });
   expect(screen.getByText(/h1 · 100×40 · ⌘\/Ctrl\+click to add/)).toBeTruthy();
 });
+
+test("arrow keys move the highlight to the parent, back to the child, and Enter copies it", async () => {
+  const user = userEvent.setup();
+  render(<DevGrabPicker viewportLabel="Full" onDone={onDone} />);
+  const parent = target("section", 0, "");
+  const child = document.createElement("button");
+  child.dataset.n = "1";
+  child.textContent = "A";
+  parent.append(child);
+  state.under = child;
+  await user.pointer({
+    target: overlay(),
+    coords: { clientX: 10, clientY: 10 },
+  });
+  await user.keyboard("{ArrowUp}");
+  expect(screen.getByText(/section · 100×40/)).toBeTruthy();
+  await user.keyboard("{ArrowDown}");
+  expect(screen.getByText(/button · 100×40/)).toBeTruthy();
+  await user.keyboard("{ArrowUp}{Enter}");
+  await vi.waitFor(() => expect(state.copied).toHaveLength(1));
+  expect(state.copied[0]).toContain("<section>");
+});
