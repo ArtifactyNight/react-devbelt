@@ -54,8 +54,9 @@ Install react-devbelt, a dev-only toolbar, in this project. Docs: https://github
    - Next.js 16.3 or newer: in next.config.ts, wrap the exported config with `withDevBelt` from "react-devbelt/next". In the root layout (app/layout.tsx or src/app/layout.tsx), render `<DevBelt />` from "react-devbelt" once, inside <body> after {children}.
    - Next.js 15 or older: skip withDevBelt. Add `import "react-devbelt/install";` to instrumentation-client.ts (Next 15.3+; create it at the project root, or in src/ if the project uses src/) or to the top of a client entry. Render <DevBelt /> in the root layout as above.
    - Vite, Create React App or any other React app: make `import "react-devbelt/install";` the first import of the entry file (for example src/main.tsx), and render <DevBelt /> next to <App />.
-4. Keep every other setting and file as it is. Do not wrap <DevBelt /> in an environment check: it renders nothing on the server and in production builds by itself.
-5. Run the type check, start the dev server, and open the app. Confirm the toolbar shows at the bottom of the page. Then tell me which files you changed. Do not commit.
+4. Look for other dev tools this toolbar can replace: @tanstack/react-query-devtools, react-grab, react-scan, eruda, vconsole, a React Query or Redux devtools panel, or similar. List what you find with the file where each is mounted, then ask me whether to remove each one or keep it. Do not remove anything until I answer. If I say remove, delete the import, the mounted component and the dependency.
+5. Keep every other setting and file as it is. Do not wrap <DevBelt /> in an environment check: it renders nothing on the server and in production builds by itself.
+6. Run the type check, start the dev server, and open the app. Confirm the toolbar shows at the bottom of the page. Then tell me which files you changed. Do not commit.
 ```
 
 Want the opt-in tools (`storage()`, `breakpoint()`, `capture()`) later? Ask the agent to follow [Choosing and configuring plugins](#-choosing-and-configuring-plugins).
