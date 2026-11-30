@@ -1,7 +1,7 @@
 // `npx react-devbelt init`: detects the project, installs react-devbelt with the
 // project's package manager, and wires the default toolbar into it.
+// `npx react-devbelt upgrade`: moves react-devbelt and its Package plugins to their latest versions.
 
-import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -12,19 +12,22 @@ import color from "picocolors";
 import { atLeast, detectProject, installCommand, type Project } from "./detect";
 import { planInit, type Plan } from "./plan";
 import { isOptInPlugin, OPT_IN_PLUGINS, type OptInPlugin } from "./plugins";
+import { runCommand } from "./run";
+import { CHANGELOG_URL, fetchReleases, installedPackages, planUpgrade, upgradeCommands } from "./upgrade";
 
 const HELP = `
 ${color.bold("react-devbelt")} ${color.dim("· dev toolbar for React and Next.js")}
 
 Usage
-  npx react-devbelt init [options]
+  npx react-devbelt init [options]     install and wire up the toolbar
+  npx react-devbelt upgrade [options]  update react-devbelt and its plugin packages
 
 Options
-  -y, --yes            accept the plan without asking (default tools only,
+  -y, --yes            accept the plan without asking (init: default tools only,
                        unless --plugins says otherwise)
-      --plugins <list> opt-in tools to add, comma-separated:
+      --plugins <list> init: opt-in tools to add, comma-separated:
                        ${OPT_IN_PLUGINS.map((plugin) => plugin.id).join(", ")} (or "none")
-      --skip-install   don't install the package, only edit files
+      --skip-install   init: don't install the package, only edit files
       --cwd <dir>      project folder (default: current folder)
   -h, --help           show this help
 `;
@@ -47,9 +50,21 @@ async function main(argv: string[]): Promise<number> {
     console.log(HELP);
     return command === undefined && !values.help ? 1 : 0;
   }
-  if (command !== "init") {
+  if (command !== "init" && command !== "upgrade") {
     console.error(`Unknown command "${command}".\n${HELP}`);
     return 1;
+  }
+
+  const cwd = resolve(values.cwd ?? process.cwd());
+  // no TTY (CI, piped): never wait on a prompt
+  const interactive = !values.yes && process.stdin.isTTY === true;
+
+  if (command === "upgrade") {
+    if (values.plugins !== undefined || values["skip-install"]) {
+      console.error("--plugins and --skip-install only apply to init.");
+      return 1;
+    }
+    return upgrade(cwd, { interactive });
   }
 
   let plugins: OptInPlugin[] | undefined;
@@ -65,9 +80,6 @@ async function main(argv: string[]): Promise<number> {
     plugins = [...new Set(ids)] as OptInPlugin[];
   }
 
-  const cwd = resolve(values.cwd ?? process.cwd());
-  // no TTY (CI, piped): never wait on a prompt
-  const interactive = !values.yes && process.stdin.isTTY === true;
   return init(cwd, { interactive, install: !values["skip-install"], plugins });
 }
 
@@ -188,27 +200,80 @@ function describe(project: Project, plan: Plan, installing: boolean): string {
 
 async function install(project: Project): Promise<boolean> {
   const [bin, args] = installCommand(project.packageManager);
-  const spin = p.spinner();
-  spin.start(`Installing with ${bin}`);
-  const output: string[] = [];
-  const code = await new Promise<number>((done) => {
-    const child = spawn(bin, args, { cwd: project.cwd, shell: process.platform === "win32" });
-    child.stdout.on("data", (chunk: Buffer) => output.push(chunk.toString()));
-    child.stderr.on("data", (chunk: Buffer) => output.push(chunk.toString()));
-    child.on("error", (error) => {
-      output.push(error.message);
-      done(1);
-    });
-    child.on("close", (exitCode) => done(exitCode ?? 1));
-  });
-  if (code === 0) {
-    spin.stop("Installed react-devbelt");
-    return true;
+  const ok = await runCommand(project.cwd, bin, args, { running: `Installing with ${bin}`, done: "Installed react-devbelt" });
+  if (!ok) p.cancel("No files were changed.");
+  return ok;
+}
+
+async function upgrade(cwd: string, options: { interactive: boolean }): Promise<number> {
+  p.intro(color.inverse(" react-devbelt upgrade "));
+
+  const project = detectProject(cwd);
+  if (!project) {
+    p.cancel(`No package.json in ${cwd}. Run this from your app's folder.`);
+    return 1;
   }
-  spin.error(`${bin} ${args.join(" ")} failed`);
-  p.log.error(output.join("").trim().split("\n").slice(-15).join("\n"));
-  p.cancel("No files were changed.");
-  return false;
+  const installed = installedPackages(project);
+  if (!installed.some((entry) => entry.name === "react-devbelt")) {
+    p.cancel("react-devbelt isn't in package.json. Set it up with: npx react-devbelt init");
+    return 1;
+  }
+
+  const spin = p.spinner();
+  spin.start("Checking for new versions");
+  let releases;
+  try {
+    releases = await fetchReleases(installed.map((entry) => entry.name));
+  } catch (error) {
+    spin.error("Couldn't check for new versions");
+    p.cancel(error instanceof Error ? error.message : String(error));
+    return 1;
+  }
+  spin.stop("Checked for new versions");
+
+  const plan = planUpgrade(project, releases);
+  if (plan.upgrades.length === 0) {
+    p.outro(`Already on the latest: ${plan.current.map(({ name, version }) => `${name} ${version}`).join(", ")}.`);
+    return 0;
+  }
+
+  const commands = upgradeCommands(project.packageManager, plan.upgrades);
+  const lines = [
+    ...plan.upgrades.map(
+      (upgrade) =>
+        `${color.yellow("~")} ${upgrade.name} ${color.dim(upgrade.current ?? "?")} → ${color.green(upgrade.latest)}${upgrade.breaking ? color.yellow("  may break") : ""}`,
+    ),
+    ...plan.current.map(({ name, version }) => `${color.dim("✓")} ${name} ${color.dim(`${version} · latest`)}`),
+    "",
+    ...commands.map(([bin, args]) => color.dim(`${bin} ${args.join(" ")}`)),
+  ];
+  p.note(lines.join("\n"), "Updates");
+  for (const warning of plan.warnings) p.log.warn(warning);
+  if (plan.upgrades.some((upgrade) => upgrade.breaking)) {
+    p.log.info(`Changelog: ${CHANGELOG_URL}`);
+  }
+
+  if (options.interactive) {
+    const go = await p.confirm({ message: "Upgrade now?", initialValue: true });
+    if (p.isCancel(go) || !go) {
+      p.cancel("Nothing changed.");
+      return 0;
+    }
+  }
+
+  for (const [bin, args] of commands) {
+    const ok = await runCommand(project.cwd, bin, args, {
+      running: `Upgrading with ${bin}`,
+      done: `Upgraded ${args.filter((arg) => arg.includes("@")).join(", ")}`,
+    });
+    if (!ok) {
+      p.cancel("The upgrade didn't finish. Your package.json and lockfile may be partly updated.");
+      return 1;
+    }
+  }
+
+  p.outro("Restart your dev server to load the new version.");
+  return 0;
 }
 
 main(process.argv.slice(2)).then(

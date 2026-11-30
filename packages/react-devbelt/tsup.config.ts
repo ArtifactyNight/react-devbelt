@@ -31,7 +31,7 @@ export default defineConfig([
     clean: false,
   },
   {
-    // `npx react-devbelt init`. Clack and picocolors are bundled, so the CLI adds no dependencies
+    // `npx react-devbelt init` and `upgrade`. Clack and picocolors are bundled, so the CLI adds no dependencies
     entry: { cli: "src/cli/index.ts" },
     format: ["esm"],
     platform: "node",
