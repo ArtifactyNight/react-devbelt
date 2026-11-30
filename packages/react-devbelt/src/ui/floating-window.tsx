@@ -90,8 +90,10 @@ export function FloatingWindow({
   };
 
   const startMove = (event: React.PointerEvent<HTMLElement>) => {
-    // buttons in the header are for pressing, not dragging
-    if ((event.target as HTMLElement).closest("button")) return;
+    // buttons in the header are for pressing, not dragging, except the title,
+    // which fills most of the header and is also the drag handle
+    const button = (event.target as HTMLElement).closest("button");
+    if (button && !button.hasAttribute("data-drag-handle")) return;
     drag(event, (from, dx, dy) => ({
       ...from,
       x: from.x + dx,
@@ -166,6 +168,7 @@ export function FloatingWindow({
         <h2 className="min-w-0 flex-1 text-xs font-semibold">
           <Button
             aria-label={`Move ${title}`}
+            data-drag-handle=""
             title="Drag the header to move · Alt+arrows nudge · add Ctrl to resize"
             onKeyDown={onKeyDown}
             className="block w-full cursor-grab truncate rounded-md px-1 py-0.5 text-start focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
@@ -186,21 +189,21 @@ export function FloatingWindow({
       <div
         aria-hidden="true"
         onPointerDown={startResize("e")}
-        className="group absolute inset-y-0 right-0 w-1.5 cursor-ew-resize touch-none"
+        className="group absolute inset-y-0 right-0 w-3 cursor-ew-resize touch-none"
       >
         <span className="pointer-events-none absolute inset-y-3 right-0 w-[3px] rounded-full bg-accent opacity-0 transition-opacity duration-75 group-hover:opacity-100 group-active:opacity-100" />
       </div>
       <div
         aria-hidden="true"
         onPointerDown={startResize("s")}
-        className="group absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize touch-none"
+        className="group absolute inset-x-0 bottom-0 h-3 cursor-ns-resize touch-none"
       >
         <span className="pointer-events-none absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-accent opacity-0 transition-opacity duration-75 group-hover:opacity-100 group-active:opacity-100" />
       </div>
       <div
         aria-hidden="true"
         onPointerDown={startResize("se")}
-        className="group absolute right-0 bottom-0 size-6 cursor-nwse-resize touch-none"
+        className="group absolute right-0 bottom-0 size-8 cursor-nwse-resize touch-none"
       >
         {/* the corner arc follows the window's own rounded corner */}
         <span className="pointer-events-none absolute right-0 bottom-0 size-4 rounded-br-xl border-r-[3px] border-b-[3px] border-accent opacity-0 transition-opacity duration-75 group-hover:opacity-100 group-active:opacity-100" />
