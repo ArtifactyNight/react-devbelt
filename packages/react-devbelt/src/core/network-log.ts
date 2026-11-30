@@ -350,6 +350,10 @@ export function isFailedEntry(entry: NetworkEntry): boolean {
   return entry.status === 0 || (entry.status ?? 0) >= 400;
 }
 
+export function statusReason(status: number): string | undefined {
+  return STATUS_TEXT[status];
+}
+
 function statusText(entry: NetworkEntry): string {
   if (entry.status === null) return "pending";
   if (entry.status === 0)

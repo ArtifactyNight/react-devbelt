@@ -55,6 +55,7 @@ import {
   getServerNetworkEntries,
   prettyBody,
   replayEntry,
+  statusReason,
   subscribeNetworkLog,
   type CopyParts,
   type NetworkEntry,
@@ -322,7 +323,10 @@ function EntryDetail({ entry }: { entry: NetworkEntry }) {
           </span>{" "}
           {entry.url}
           <span className="block text-fg-tertiary">
-            <span className={statusClass(entry)}>{statusLabel(entry)}</span>
+            <span className={statusClass(entry)}>
+              {statusLabel(entry)}
+              {entry.status ? ` ${statusReason(entry.status) ?? ""}`.trimEnd() : ""}
+            </span>
             {entry.duration != null ? ` · ${entry.duration}ms` : ""}
             {` · ${new Date(entry.startedAt).toLocaleTimeString()}`}
           </span>
