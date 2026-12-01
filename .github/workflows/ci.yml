@@ -22,4 +22,4 @@ jobs:
       - name: Production build of the Next example contains no toolbar code
         run: |
           pnpm --filter devbelt-example-next build
-          ! grep -rlE "devbelt-root|data-dock|__devbelt|react-grab" examples/next-app/.next/static
+          ! grep -rlE "devbelt-root|data-dock|__devbelt|react-grab" apps/next-app/.next/static

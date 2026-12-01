@@ -154,10 +154,12 @@ h1 {
   transition: transform 160ms var(--ease-out), background-color 150ms ease;
 }
 .icon-btn:active { transform: scale(0.95); }
-.icon-btn svg {
-  grid-area: 1 / 1; width: 16px; height: 16px;
+.icon-btn .copy,
+.icon-btn .check {
+  grid-area: 1 / 1; display: grid; place-items: center;
   transition: opacity 200ms ease, transform 200ms var(--ease-out), filter 200ms ease;
 }
+.icon-btn svg { width: 16px; height: 16px; }
 .icon-btn .check { opacity: 0; transform: scale(0.6); filter: blur(2px); color: var(--accent); }
 .icon-btn[data-copied="true"] .copy { opacity: 0; transform: scale(0.6); filter: blur(2px); }
 .icon-btn[data-copied="true"] .check { opacity: 1; transform: scale(1); filter: blur(0); }

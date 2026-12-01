@@ -84,8 +84,12 @@ function CopyButton({ text }: { text: string }) {
           />
         }
       >
-        <LuCopy className="copy" aria-hidden="true" />
-        <LuCheck className="check" aria-hidden="true" />
+        <span className="copy" aria-hidden="true">
+          <LuCopy />
+        </span>
+        <span className="check" aria-hidden="true">
+          <LuCheck />
+        </span>
       </TooltipTrigger>
       <TooltipContent>{copied ? "Copied" : "Copy"}</TooltipContent>
     </Tooltip>
