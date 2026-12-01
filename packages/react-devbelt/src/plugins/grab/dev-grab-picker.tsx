@@ -457,7 +457,8 @@ export function DevGrabPicker({
       // Measure from the element's own window so a framed page reports the
       // iframe's CSS viewport (what its media queries actually see).
       const view = elements[0].ownerDocument.defaultView ?? window;
-      const header = `[viewport: ${viewportLabel} ${view.innerWidth}×${view.innerHeight}, dpr ${view.devicePixelRatio}${extra}]`;
+      const { pathname, search, hash } = view.location;
+      const header = `[path: ${pathname}${search}${hash}, viewport: ${viewportLabel} ${view.innerWidth}×${view.innerHeight}, dpr ${view.devicePixelRatio}${extra}]`;
       const problems = appendix?.();
       // A collected selection is numbered so each note stays with its element.
       const body = contexts
