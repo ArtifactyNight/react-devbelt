@@ -1,5 +1,13 @@
 # react-devbelt
 
+## 0.5.1
+
+### Patch Changes
+
+- e612df3: Harden the Network, Console and Storage tools against long or odd data. Long request paths and storage keys are cut in the middle so their differing ends stay visible, the replay confirmation wraps long paths, the Console repeat count and long durations no longer overflow, an empty Console message shows "(empty)", "1 request" is singular, and the Storage list shows the first 200 entries with a note.
+- e612df3: Grab now names the page path (with query and hash) in the header of what it copies, so an assistant knows which route the element came from. A framed page reports its own path.
+- e612df3: Render the Belt in the browser's top layer, so it stays above page content whatever z-index the page uses. Browsers without the Popover API keep the previous stacking.
+
 ## 0.5.0
 
 ### Minor Changes
