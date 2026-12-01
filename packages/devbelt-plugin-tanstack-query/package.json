@@ -1,6 +1,6 @@
 {
   "name": "devbelt-plugin-tanstack-query",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "A react-devbelt Package plugin for TanStack Query v5: inspect queries and mutations from the dev toolbar.",
   "keywords": [
     "devbelt",
