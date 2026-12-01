@@ -28,7 +28,7 @@ const plugins = [...defaultPlugins(), tanstackQuery(queryClient)]; // build once
 <DevBelt plugins={plugins} />;
 ```
 
-See `examples/vite-app` for a working setup. Opt-in: it is not in `defaultPlugins()`.
+See `apps/vite-app` for a working setup. Opt-in: it is not in `defaultPlugins()`.
 
 ## What you get
 

@@ -27,9 +27,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsup",
-    "pretest": "pnpm --filter react-devbelt build",
     "test": "vitest run",
-    "pretypecheck": "pnpm --filter react-devbelt build",
     "typecheck": "tsc --noEmit",
     "check:package": "publint && attw --pack . --profile esm-only",
     "prepack": "pnpm build && node ../../scripts/verify-types.mjs"

@@ -2,11 +2,11 @@
 
 **react-devbelt** is a dev-only, pluggable toolbar (the Belt) for React 19+ and Next.js. It floats over an app inside a shadow root with its own stylesheet, and production builds contain none of it. Built-in Plugins: network, console, viewport, grab, and the opt-in storage, breakpoint and capture. It also offers Agent tools (WebMCP and `window.devbelt`) and a Debug bundle for AI assistants. It is `0.x`; the plugin API (`apiVersion: 1`) is the part most likely to change. UI is built on ui-sdk. Read `GLOSSARY.md` before naming anything.
 
-Layout (pnpm monorepo):
+Layout (pnpm + Turborepo monorepo):
 
 - `packages/react-devbelt`: the published package. `src/core` holds shared logic and stores (the framework-free `react-devbelt/core` entry), `src/plugins/<id>` the built-in Plugins with their own logic, store and unit tests beside them, `src/plugin-api` `definePlugin` and its types, `src/runtime` the `<DevBelt />` component and plugin installation, `src/ui` shared UI (`toolbar/`, `window/`, `primitives/`, `vendor/`, `css/`), `src/cli` the `init` command, `tests` the integration suite (vitest).
 - `packages/devbelt-plugin-tanstack-query`: a Package plugin for TanStack Query.
-- `examples/` (`kitchensink`, `next-app`, `vite-app`): apps for trying changes by hand.
+- `apps/` (`web`, `kitchensink`, `next-app`, `vite-app`): the site and apps for trying changes by hand.
 - `docs/`: `plugins.md`, `adr/` (decisions), `specs/`, `agents/` (tracker, labels, domain docs).
 - `.changeset/`: one file per user-visible change.
 

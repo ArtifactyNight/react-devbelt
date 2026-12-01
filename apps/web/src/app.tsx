@@ -1,10 +1,36 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
-import { Accordion, AccordionHeader, AccordionItem, AccordionPanel, AccordionTrigger } from "@ui-sdk/react/accordion";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
+import {
+  Accordion,
+  AccordionHeader,
+  AccordionItem,
+  AccordionPanel,
+  AccordionTrigger,
+} from "@ui-sdk/react/accordion";
 import { Button } from "@ui-sdk/react/button";
-import { Tabs, TabsIndicator, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
+import {
+  Tabs,
+  TabsIndicator,
+  TabsList,
+  TabsPanel,
+  TabsTab,
+} from "@ui-sdk/react/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { FaGithub } from "react-icons/fa6";
-import { LuArrowRight, LuBookOpen, LuCheck, LuChevronDown, LuCopy, LuPuzzle } from "react-icons/lu";
+import {
+  LuArrowRight,
+  LuBookOpen,
+  LuCheck,
+  LuChevronDown,
+  LuCopy,
+  LuPuzzle,
+} from "react-icons/lu";
 import { SiNpm } from "react-icons/si";
 
 const Demo = lazy(() => import("./demo"));
@@ -50,11 +76,20 @@ function CopyButton({ text }: { text: string }) {
     <Tooltip>
       <TooltipTrigger
         render={
-          <Button className="icon-btn" data-copied={copied} onClick={copy} aria-label="Copy command" />
+          <Button
+            className="icon-btn"
+            data-copied={copied}
+            onClick={copy}
+            aria-label="Copy command"
+          />
         }
       >
-        <LuCopy className="copy" aria-hidden="true" />
-        <LuCheck className="check" aria-hidden="true" />
+        <span className="copy" aria-hidden="true">
+          <LuCopy />
+        </span>
+        <span className="check" aria-hidden="true">
+          <LuCheck />
+        </span>
       </TooltipTrigger>
       <TooltipContent>{copied ? "Copied" : "Copy"}</TooltipContent>
     </Tooltip>
@@ -62,9 +97,24 @@ function CopyButton({ text }: { text: string }) {
 }
 
 const shots = [
-  { id: "network", label: "Network", src: "/images/network.png", note: "Every fetch and XHR, with bodies, a waterfall, cURL export and replay." },
-  { id: "console", label: "Console", src: "/images/console.png", note: "Errors, warnings and unhandled rejections, with stacks." },
-  { id: "viewport", label: "Viewport", src: "/images/viewport.png", note: "Frame the page as a phone, iPad or laptop. Keys 1–6." },
+  {
+    id: "network",
+    label: "Network",
+    src: "/images/network.png",
+    note: "Every fetch and XHR, with bodies, a waterfall, cURL export and replay.",
+  },
+  {
+    id: "console",
+    label: "Console",
+    src: "/images/console.png",
+    note: "Errors, warnings and unhandled rejections, with stacks.",
+  },
+  {
+    id: "viewport",
+    label: "Viewport",
+    src: "/images/viewport.png",
+    note: "Frame the page as a phone, iPad or laptop. Keys 1–6.",
+  },
 ] as const;
 
 function Showcase() {
@@ -83,7 +133,12 @@ function Showcase() {
       </TabsList>
       {shots.map((s) => (
         <TabsPanel key={s.id} value={s.id}>
-          <img src={s.src} alt={`${s.label} window open in the Belt`} width="1800" height="1125" />
+          <img
+            src={s.src}
+            alt={`${s.label} window open in the Belt`}
+            width="1800"
+            height="1125"
+          />
         </TabsPanel>
       ))}
       <p className="stage-note">{current.note}</p>
@@ -92,12 +147,30 @@ function Showcase() {
 }
 
 const features = [
-  { title: "Network", text: "Every fetch and XHR, with bodies, a waterfall, cURL export and replay. Auth headers are masked." },
-  { title: "Console", text: "Errors, warnings, uncaught errors and unhandled rejections, with stacks." },
-  { title: "Viewport", text: "Frame the page as a phone, iPad or laptop without leaving the tab." },
-  { title: "Grab", text: "Point at an element and copy it with its component stack and source location." },
-  { title: "Debug bundle", text: "Page, viewport, errors and failed requests in one paste for your AI assistant." },
-  { title: "Agent tools", text: "Browser agents read all of it through WebMCP and window.devbelt. Read-only by default." },
+  {
+    title: "Network",
+    text: "Every fetch and XHR, with bodies, a waterfall, cURL export and replay. Auth headers are masked.",
+  },
+  {
+    title: "Console",
+    text: "Errors, warnings, uncaught errors and unhandled rejections, with stacks.",
+  },
+  {
+    title: "Viewport",
+    text: "Frame the page as a phone, iPad or laptop without leaving the tab.",
+  },
+  {
+    title: "Grab",
+    text: "Point at an element and copy it with its component stack and source location.",
+  },
+  {
+    title: "Debug bundle",
+    text: "Page, viewport, errors and failed requests in one paste for your AI assistant.",
+  },
+  {
+    title: "Agent tools",
+    text: "Browser agents read all of it through WebMCP and window.devbelt. Read-only by default.",
+  },
 ];
 
 const faq = [
@@ -127,8 +200,14 @@ const calls: { label: string; run: () => unknown }[] = [
   { label: "fetch 200", run: () => fetch("/demo/todos.json") },
   { label: "fetch 404", run: () => fetch("/demo/missing.json") },
   { label: "console.warn", run: () => console.warn("This looks suspicious") },
-  { label: "console.error", run: () => console.error("Something broke", new Error("boom")) },
-  { label: "unhandled rejection", run: () => Promise.reject(new Error("nobody caught this")) },
+  {
+    label: "console.error",
+    run: () => console.error("Something broke", new Error("boom")),
+  },
+  {
+    label: "unhandled rejection",
+    run: () => Promise.reject(new Error("nobody caught this")),
+  },
 ];
 
 export function App() {
@@ -144,68 +223,72 @@ export function App() {
           </a>
           <nav className="nav" aria-label="Links">
             <a href={`${repo}/blob/main/docs/guide.md`}>
-              <LuBookOpen aria-hidden="true" /> <span className="label">Docs</span>
+              <LuBookOpen aria-hidden="true" />{" "}
+              <span className="label">Docs</span>
             </a>
             <a href={npm}>
               <SiNpm aria-hidden="true" /> <span className="label">npm</span>
             </a>
             <a href={repo}>
-              <FaGithub aria-hidden="true" /> <span className="label">GitHub</span>
+              <FaGithub aria-hidden="true" />{" "}
+              <span className="label">GitHub</span>
             </a>
           </nav>
         </header>
 
         <main>
           <div className="hero">
-            <span className="eyebrow rise" style={rise(1)}>
-              <i /> React 19+ · Next.js · dev only
-            </span>
-            <h1 className="rise" style={rise(2)}>
-              The toolbar your dev server was missing.
-            </h1>
-            <p className="lead rise" style={rise(3)}>
-              Network, console, viewport, grab. One belt that floats over your app and ships none of itself to production.
-            </p>
-            <div className="install rise" style={rise(4)}>
-              <span>
-                <span className="prompt">$</span>
-                <code>{install}</code>
-              </span>
-              <CopyButton text={install} />
+            <div className="hero-copy">
+              <h1 className="rise" style={rise(2)}>
+                The toolbar your dev server was missing.
+              </h1>
+              <p className="lead rise" style={rise(3)}>
+                Network, console, viewport, grab. One belt that floats over your
+                app and ships none of itself to production.
+              </p>
+              <div className="install rise" style={rise(4)}>
+                <span>
+                  <span className="prompt">$</span>
+                  <code>{install}</code>
+                </span>
+                <CopyButton text={install} />
+              </div>
+              <div className="actions rise" style={rise(5)}>
+                <Button
+                  className="btn primary"
+                  render={<a href={`${repo}#-install`} />}
+                >
+                  Get started <LuArrowRight aria-hidden="true" />
+                </Button>
+                <Button className="btn" render={<a href={repo} />}>
+                  <FaGithub aria-hidden="true" /> GitHub
+                </Button>
+              </div>
             </div>
-            <div className="actions rise" style={rise(5)}>
-              <Button className="btn primary" render={<a href={`${repo}#-install`} />}>
-                Get started <LuArrowRight aria-hidden="true" />
-              </Button>
-              <Button className="btn" render={<a href={repo} />}>
-                <FaGithub aria-hidden="true" /> GitHub
-              </Button>
+            <div className="hero-shot rise" style={rise(4)}>
+              <Showcase />
             </div>
           </div>
 
-          <section aria-labelledby="see">
-            <div className="kicker">The Belt</div>
-            <h2 id="see">Open a tool, keep your place.</h2>
-            <p className="sub">Tools open as windows over your page. Shadow root, own stylesheet: your CSS stays untouched.</p>
-            <Showcase />
-          </section>
-
           <section aria-labelledby="what">
-            <div className="kicker">What you get</div>
             <h2 id="what">Everything you reach for, in one place.</h2>
-            <p className="sub">The built-ins are plugins too. Storage, Breakpoint, Capture and TanStack Query are opt-in, and you can write your own.</p>
-            <div className="grid">
+            <p className="sub">
+              Tools open as windows over your page. Shadow root, own stylesheet:
+              your CSS stays untouched. The built-ins are plugins too. Storage,
+              Breakpoint, Capture and TanStack Query are opt-in, and you can
+              write your own.
+            </p>
+            <dl className="specs">
               {features.map((f) => (
-                <article className="card" key={f.title}>
-                  <h3>{f.title}</h3>
-                  <p>{f.text}</p>
-                </article>
+                <div className="spec" key={f.title}>
+                  <dt>{f.title}</dt>
+                  <dd>{f.text}</dd>
+                </div>
               ))}
-            </div>
+            </dl>
           </section>
 
           <section aria-labelledby="faq">
-            <div className="kicker">Questions</div>
             <h2 id="faq">Before you add it.</h2>
             <Accordion defaultValue={["prod"]}>
               {faq.map((f) => (
@@ -226,10 +309,11 @@ export function App() {
 
           <section aria-labelledby="try">
             <div className="try">
-              <div className="kicker">Live</div>
               <h2 id="try">Try it on this page.</h2>
               <p className="sub">
-                The Belt is at the bottom of your screen. Fire something, then open Network or Console. Press <kbd>G</kbd> to grab an element, <kbd>2</kbd>–<kbd>6</kbd> to frame the page.
+                The Belt is at the bottom of your screen. Fire something, then
+                open Network or Console. Press <kbd>G</kbd> to grab an element,{" "}
+                <kbd>2</kbd>–<kbd>6</kbd> to frame the page.
               </p>
               <div className="chips">
                 {calls.map((c) => (
@@ -238,7 +322,10 @@ export function App() {
                   </Button>
                 ))}
               </div>
-              <p className="hint">This site is the one place the Belt stays in a production build, on purpose.</p>
+              <p className="hint">
+                This site is the one place the Belt stays in a production build,
+                on purpose.
+              </p>
             </div>
           </section>
         </main>
