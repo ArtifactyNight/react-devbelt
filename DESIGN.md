@@ -50,6 +50,7 @@ Retheming means editing the primitives or re-pointing a semantic token. No compo
 | --- | --- |
 | `surface` | Toolbar, Windows, menus, dialogs |
 | `surface-raised` | Tooltips, popovers, the backdrop behind the Frame |
+| `surface-glass` | The Toolbar and its chip: 75% `surface` over a `backdrop-blur-lg backdrop-saturate-150` backdrop, so the page shows through |
 | `surface-header` | Window title bar |
 | `surface-overlay` | HUD chips drawn over the page (viewport size readout) |
 | `surface-sticky` | Controls that float over scrolled content |
@@ -103,7 +104,7 @@ These are still plain Tailwind scales, applied consistently:
 
 - **Radius:** `rounded-full` for the Toolbar and its Items, `rounded-xl` for Windows, menus and
   dialogs, `rounded-md` for buttons and inputs, `rounded` for small inline controls.
-- **Depth:** `shadow-lg` for the Toolbar and tooltips, `shadow-2xl` for Windows, menus and dialogs.
+- **Depth:** `shadow-float` (a hairline ring inside the edge plus a soft drop shadow) for the Toolbar and its chip, on `bg-surface-glass`, with no border; `shadow-lg` for tooltips, `shadow-2xl` for Windows, menus and dialogs.
   Depth comes from shadow plus a `line` border, never from a lighter surface alone.
 - **Type:** `ui-sans-serif` at 12px (`text-xs`), `text-[11px]` for dense rows and chips, `font-mono`
   for data (URLs, headers, storage values), `tabular-nums` for changing numbers.
@@ -111,6 +112,8 @@ These are still plain Tailwind scales, applied consistently:
   hover, `ui/use-fluid-hover.ts` and `ui/fluid-hover-highlight.tsx`, copied from its registry). The toolbar
   strip registers every enabled button; a menu follows ui-sdk's `data-highlighted` (`ui/menu-highlight.tsx`),
   so arrows and the pointer move the same fill. Items carry no `hover:bg-*` of their own.
+- **Press:** toolbar Items shrink to `scale(0.97)` while pressed (150ms, strong ease-out), so the bar answers the finger as well as the pointer. Off under reduced motion.
+- **Small screens:** below `sm` (640px) the Toolbar stays within `100vw - 1rem` and scrolls sideways if its Items still do not fit, sits above the home indicator (`env(safe-area-inset-bottom)`), hides the drag handle, and shows icons instead of labels where an Item has both (the Viewport buttons). A Window's minimum size is capped at the screen, so it never overflows.
 - **Targets:** at least 24×24px (WCAG 2.5.8), measured on the element or on an `after:` pseudo-element that
   extends it: toolbar items are 32px with a 40px target (`toolbarItemClass`), window header buttons 24px with 32px,
   switches 20px with 24px. Text buttons use `textButtonClass`, list rows and fields `min-h-6`. An extended area

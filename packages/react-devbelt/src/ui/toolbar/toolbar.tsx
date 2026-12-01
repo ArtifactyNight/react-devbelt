@@ -341,7 +341,7 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
             initial={false}
             animate={{ y: collapsed ? 0 : "-3.25rem" }}
             transition={spring.moderate}
-            className="pointer-events-none fixed inset-x-0 bottom-4 z-[10000] mx-auto flex w-fit"
+            className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[10000] mx-auto flex w-fit"
           >
             <Tooltip>
             <TooltipTrigger
@@ -354,7 +354,7 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
                   onClick={toggleCollapsed}
                 />
               }
-              className="pointer-events-auto flex h-7 w-fit items-center justify-center gap-1.5 rounded-full border border-line bg-surface px-3 text-xs font-medium text-fg shadow-lg hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              className="pointer-events-auto flex h-7 w-fit items-center justify-center gap-1.5 rounded-full bg-surface-glass px-3 text-xs font-medium text-fg shadow-float backdrop-blur-lg backdrop-saturate-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               <motion.span
                 initial={false}
@@ -398,14 +398,15 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
             data-react-grab-ignore
             data-dock="toolbar"
             initial={false}
-            animate={{ y: collapsed ? "calc(100% + 1rem)" : 0 }}
+            // out of sight below the screen edge, home indicator included
+            animate={{ y: collapsed ? "calc(100% + 1rem + env(safe-area-inset-bottom))" : 0 }}
             transition={collapsed ? spring.slow.exit : spring.slow}
-            className="pointer-events-none fixed inset-x-0 bottom-4 z-[10000] mx-auto w-fit"
+            className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[10000] mx-auto w-fit"
           >
           <ToolbarStrip
             aria-label="Dev tools"
             inert={collapsed}
-            className="pointer-events-auto relative flex w-fit items-center gap-1 rounded-full border border-line bg-surface p-1 text-xs text-fg shadow-lg"
+            className="pointer-events-auto relative flex w-fit max-w-[calc(100vw-1rem)] items-center gap-1 max-sm:gap-0 overflow-x-auto overscroll-x-contain rounded-full bg-surface-glass p-1 text-xs text-fg shadow-float backdrop-blur-lg backdrop-saturate-150 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <Tooltip>
               <TooltipTrigger
@@ -417,7 +418,7 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
                     onDoubleClick={dock.reset}
                   />
                 }
-                className="inline-flex h-8 w-6 cursor-grab touch-none items-center justify-center rounded-full text-fg-icon select-none focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
+                className="inline-flex h-8 w-6 cursor-grab touch-none items-center max-sm:hidden justify-center rounded-full text-fg-icon select-none focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
               >
                 <GripVerticalIcon className="size-4" aria-hidden="true" />
               </TooltipTrigger>
@@ -449,12 +450,12 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
                   )}
                 </ItemMenu>
                 {index < pinned.length - 1 ? (
-                  <ToolbarSeparator className="h-4 w-px bg-pressed" />
+                  <ToolbarSeparator className="h-4 w-px bg-pressed max-sm:mx-0.5" />
                 ) : null}
               </PluginBoundary>
             ))}
 
-            <ToolbarSeparator className="mx-1 h-4 w-px bg-pressed" />
+            <ToolbarSeparator className="mx-1 h-4 w-px bg-pressed max-sm:mx-0.5" />
 
             <MoreMenu
               plugins={plugins}

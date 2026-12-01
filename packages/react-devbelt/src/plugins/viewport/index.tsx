@@ -105,8 +105,8 @@ function ViewportItem() {
         {VIEWPORTS.map((v) => (
           <Tooltip key={v.id} shortcut={v.keys}>
             <TooltipTrigger
-              render={<Toggle value={v.id} />}
-              className={`${toolbarItemClass} px-3 data-pressed:text-fg-inverse data-pressed:hover:bg-transparent`}
+              render={<Toggle value={v.id} aria-label={v.label} />}
+              className={`${toolbarItemClass} px-3 max-sm:px-1.5 data-pressed:text-fg-inverse data-pressed:[&_svg]:text-fg-inverse! data-pressed:hover:bg-transparent`}
             >
               {/* one pill, shared by the toggles: it glides to the pressed one, on transforms only */}
               {v.id === activeId ? (
@@ -117,7 +117,9 @@ function ViewportItem() {
                   className="pointer-events-none absolute inset-0 -z-10 rounded-full bg-inverse shadow-sm"
                 />
               ) : null}
-              {v.label}
+              {/* a phone has no room for six labels: icons only below the sm breakpoint */}
+              <ViewportGlyph id={v.id} className="size-4 sm:hidden" />
+              <span className="max-sm:hidden">{v.label}</span>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={8} className={tooltipClass}>
               {v.label}
@@ -208,6 +210,11 @@ const VIEWPORT_ICONS: Record<string, LucideIcon> = {
   pc: MonitorIcon,
   custom: RulerIcon,
 };
+
+function ViewportGlyph({ id, className }: { id: string; className?: string }) {
+  const Icon = VIEWPORT_ICONS[id] ?? MonitorIcon;
+  return <Icon className={className} aria-hidden="true" />;
+}
 
 function ViewportMenuSection() {
   const state = useViewportState();

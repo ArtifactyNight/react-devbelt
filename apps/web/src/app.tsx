@@ -16,7 +16,6 @@ import {
 import { Button } from "@ui-sdk/react/button";
 import {
   Tabs,
-  TabsIndicator,
   TabsList,
   TabsPanel,
   TabsTab,
@@ -29,7 +28,12 @@ import {
   LuCheck,
   LuChevronDown,
   LuCopy,
+  LuCrosshair,
+  LuNetwork,
+  LuPause,
+  LuPlay,
   LuPuzzle,
+  LuTerminal,
 } from "react-icons/lu";
 import { SiNpm } from "react-icons/si";
 
@@ -100,49 +104,119 @@ const shots = [
   {
     id: "network",
     label: "Network",
-    src: "/images/network.png",
+    icon: LuNetwork,
+    src: "/videos/network.mp4",
+    poster: "/images/network.png",
     note: "Every fetch and XHR, with bodies, a waterfall, cURL export and replay.",
   },
   {
     id: "console",
     label: "Console",
-    src: "/images/console.png",
+    icon: LuTerminal,
+    src: "/videos/console.mp4",
+    poster: "/images/console.png",
     note: "Errors, warnings and unhandled rejections, with stacks.",
   },
   {
-    id: "viewport",
-    label: "Viewport",
-    src: "/images/viewport.png",
-    note: "Frame the page as a phone, iPad or laptop. Keys 1–6.",
+    id: "grab",
+    label: "Grab",
+    icon: LuCrosshair,
+    src: "/videos/grab.mp4",
+    poster: undefined,
+    note: "Point at an element and copy it with its component stack and source location.",
   },
 ] as const;
 
+const prefersReducedMotion = () =>
+  typeof matchMedia === "function" &&
+  matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Each clip plays once while a bar fills along its tab, then the next one starts. Hovering the
+// stage or the pause button stops the tour. Reduced motion loops the clip instead of advancing.
 function Showcase() {
-  const [tab, setTab] = useState<string>(shots[0].id);
-  const current = shots.find((s) => s.id === tab) ?? shots[0];
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hovering, setHovering] = useState(false);
+  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const loop = prefersReducedMotion();
+  const current = shots[index];
+
+  useEffect(() => {
+    if (!video) return;
+    if (paused || hovering) video.pause();
+    else void video.play().catch(() => {});
+  }, [video, paused, hovering]);
+
+  useEffect(() => {
+    if (!video) return;
+    let raf = 0;
+    const tick = () => {
+      const p = video.duration ? video.currentTime / video.duration : 0;
+      rootRef.current?.style.setProperty("--p", String(p));
+      raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [video]);
 
   return (
-    <Tabs value={tab} onValueChange={(next) => next && setTab(next)}>
-      <TabsList aria-label="Tools">
+    <div
+      className="showcase"
+      ref={rootRef}
+      onPointerEnter={() => setHovering(true)}
+      onPointerLeave={() => setHovering(false)}
+    >
+      <Tabs
+        value={current.id}
+        onValueChange={(next) => {
+          const i = shots.findIndex((s) => s.id === next);
+          if (i >= 0) setIndex(i);
+        }}
+      >
+        <TabsList aria-label="Tools">
+          {shots.map((s, i) => (
+            <TabsTab
+              key={s.id}
+              value={s.id}
+              data-done={i < index ? "" : undefined}
+            >
+              <s.icon aria-hidden="true" />
+              {s.label}
+            </TabsTab>
+          ))}
+        </TabsList>
         {shots.map((s) => (
-          <TabsTab key={s.id} value={s.id}>
-            {s.label}
-          </TabsTab>
+          <TabsPanel key={s.id} value={s.id}>
+            <video
+              ref={setVideo}
+              src={s.src}
+              poster={s.poster}
+              aria-label={`${s.label} window open in the Belt`}
+              autoPlay
+              loop={loop}
+              muted
+              playsInline
+              preload="metadata"
+              onEnded={() => setIndex((i) => (i + 1) % shots.length)}
+            />
+            <button
+              type="button"
+              className="tour-toggle"
+              aria-label={paused ? "Resume tour" : "Pause tour"}
+              onClick={() => setPaused((v) => !v)}
+            >
+              {paused ? (
+                <LuPlay aria-hidden="true" />
+              ) : (
+                <LuPause aria-hidden="true" />
+              )}
+            </button>
+          </TabsPanel>
         ))}
-        <TabsIndicator />
-      </TabsList>
-      {shots.map((s) => (
-        <TabsPanel key={s.id} value={s.id}>
-          <img
-            src={s.src}
-            alt={`${s.label} window open in the Belt`}
-            width="1800"
-            height="1125"
-          />
-        </TabsPanel>
-      ))}
+      </Tabs>
       <p className="stage-note">{current.note}</p>
-    </Tabs>
+    </div>
   );
 }
 

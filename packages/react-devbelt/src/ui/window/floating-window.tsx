@@ -151,8 +151,10 @@ export function FloatingWindow({
           "--y": `${rect.y}px`,
           "--w": `${rect.width}px`,
           "--h": `${rect.height}px`,
-          minWidth,
-          minHeight,
+          // never wider or taller than the screen, whatever the plugin asks for: on a phone the
+          // plugin's minimum would otherwise push the window off the edge
+          minWidth: `min(${minWidth}px, calc(100vw - 1rem))`,
+          minHeight: `min(${minHeight}px, calc(100vh - 1rem))`,
           zIndex: BASE_Z + stack,
         } as React.CSSProperties
       }
