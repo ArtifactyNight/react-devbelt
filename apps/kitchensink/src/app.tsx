@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { WorstCase } from "./worst-case";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 type Todo = { id: number; title: string; done: boolean };
@@ -209,6 +210,7 @@ export function App() {
       <StorageDemo />
       <QueryDemo />
       <BreakpointDemo />
+      {import.meta.env.DEV ? <WorstCase /> : null}
     </main>
   );
 }
