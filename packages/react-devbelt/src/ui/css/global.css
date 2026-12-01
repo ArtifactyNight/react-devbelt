@@ -43,6 +43,7 @@
   --color-surface-raised: var(--palette-ink-raised); /* tooltips, popovers, Frame backdrop */
   --color-surface-overlay: color-mix(in oklab, var(--palette-ink) 85%, transparent); /* HUD chips over the page */
   --color-surface-sticky: color-mix(in oklab, var(--palette-ink) 80%, transparent); /* controls floating over scrolled content */
+  --color-surface-glass: color-mix(in oklab, var(--palette-ink) 75%, transparent); /* the Toolbar and its chip: frosted, with the page showing through */
   --color-surface-header: color-mix(in oklab, var(--palette-ink-raised) 60%, transparent); /* Window title bar */
   --color-scrim: color-mix(in oklab, var(--palette-black) 60%, transparent); /* behind modal dialogs */
   --color-page: var(--palette-paper); /* the page preview inside the Frame, not toolbar chrome */
@@ -83,6 +84,12 @@
   --color-warning-fg: var(--palette-amber-soft);
   --color-danger: var(--palette-rose);
   --color-danger-fg: var(--palette-rose-soft);
+
+  /* Depth for the floating Toolbar: a hairline ring drawn inside the edge plus a soft drop shadow.
+     Used as `shadow-float`, on a `bg-surface-glass backdrop-blur-lg backdrop-saturate-150` surface. */
+  --shadow-float:
+    inset 0 0 0 1px var(--color-line),
+    0 8px 24px -8px color-mix(in oklab, var(--palette-black) 50%, transparent);
 
   /* Syntax highlighting inside JSON and code views. */
   --color-syntax-key: var(--palette-sky-soft);
