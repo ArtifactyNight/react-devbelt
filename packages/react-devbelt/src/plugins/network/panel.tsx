@@ -1,5 +1,6 @@
 "use client";
 
+import { MiddleTruncate } from "../../ui/primitives/middle-truncate";
 import {
   memo,
   useEffect,
@@ -77,6 +78,10 @@ const FILTER_METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
 function isFailed(entry: NetworkEntry) {
   return entry.status === 0 || (entry.status ?? 0) >= 400;
+}
+
+function formatDuration(ms: number) {
+  return ms >= 10_000 ? `${Math.round(ms / 1000)}s` : `${ms}ms`;
 }
 
 function statusLabel(entry: NetworkEntry) {
@@ -290,7 +295,7 @@ function ReplayButton({ entry }: { entry: NetworkEntry }) {
         data-react-grab-ignore
         className="m-0 w-[min(380px,calc(100vw-32px))] rounded-xl border border-line bg-surface p-4 text-xs text-fg shadow-2xl"
       >
-        <AlertDialogTitle className="text-sm font-semibold">
+        <AlertDialogTitle className="text-sm font-semibold [overflow-wrap:anywhere]">
           Replay {entry.method} {displayPath(entry.url)}?
         </AlertDialogTitle>
         <AlertDialogDescription className="mt-1 text-fg-secondary">
@@ -328,7 +333,7 @@ function EntryDetail({ entry }: { entry: NetworkEntry }) {
               {statusLabel(entry)}
               {entry.status ? ` ${statusReason(entry.status) ?? ""}`.trimEnd() : ""}
             </span>
-            {entry.duration != null ? ` · ${entry.duration}ms` : ""}
+            {entry.duration != null ? ` · ${formatDuration(entry.duration)}` : ""}
             {` · ${new Date(entry.startedAt).toLocaleTimeString()}`}
           </span>
         </p>
@@ -423,14 +428,12 @@ const NetworkRow = memo(function NetworkRow({
       >
         {entry.method}
       </span>
-      <span className="truncate" title={entry.url}>
-        {displayPath(entry.url)}
-      </span>
+      <MiddleTruncate text={displayPath(entry.url)} />
       <span className={`text-end tabular-nums ${statusClass(entry)}`}>
         {statusLabel(entry)}
       </span>
       <span className="text-end text-fg tabular-nums">
-        {pending ? "" : `${entry.duration}ms`}
+        {entry.duration == null ? "" : formatDuration(entry.duration)}
       </span>
       <div
         aria-hidden="true"
@@ -572,8 +575,8 @@ export function NetworkPanel() {
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <span className="text-fg tabular-nums">
           {visible.length === entries.length
-            ? `${entries.length} requests`
-            : `${visible.length} / ${entries.length} requests`}
+            ? `${entries.length} ${entries.length === 1 ? "request" : "requests"}`
+            : `${visible.length} / ${entries.length} ${entries.length === 1 ? "request" : "requests"}`}
         </span>
         <Input
           aria-label="Filter requests"

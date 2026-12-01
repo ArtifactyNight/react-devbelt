@@ -148,7 +148,7 @@ test("a plain click still copies the one element straight away", async () => {
     expect(onDone).toHaveBeenCalledWith("copied"); // lands after the copy; wait so it cannot leak into the next test
   });
   expect(state.copied[0]).toMatch(
-    /^\[viewport: Mobile \d+×\d+, dpr \d+\]\n<button>Save<\/button>$/,
+    /^\[path: [^,]+, viewport: Mobile \d+×\d+, dpr \d+\]\n<button>Save<\/button>$/,
   );
 });
 
@@ -201,7 +201,7 @@ test("several elements, each with its own note, are copied numbered", async () =
   });
 
   const text = state.copied[0];
-  expect(text).toMatch(/^\[viewport: iPad \d+×\d+, dpr \d+, 3 elements\]\n/);
+  expect(text).toMatch(/^\[path: [^,]+, viewport: iPad \d+×\d+, dpr \d+, 3 elements\]\n/);
   expect(text).toContain(
     "1. <button>Save</button>\n   Context: Make this bigger",
   );

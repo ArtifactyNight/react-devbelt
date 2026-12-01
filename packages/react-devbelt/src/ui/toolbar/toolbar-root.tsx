@@ -25,6 +25,21 @@ function ensurePropertyStyles() {
   document.head.append(style);
 }
 
+// A popover in the top layer paints above every z-index on the page, which no
+// stacking value can promise. The UA popover box is collapsed to nothing so
+// it neither clips nor catches clicks; the fixed children still draw outside it.
+function showInTopLayer(host: HTMLElement) {
+  try {
+    host.setAttribute("popover", "manual");
+    host.showPopover();
+    host.style.cssText =
+      "position:fixed;inset:0;width:0;height:0;margin:0;padding:0;border:0;overflow:visible;background:none";
+  } catch {
+    // No Popover API: the z-index on each layer still applies.
+    host.removeAttribute("popover");
+  }
+}
+
 export type Mount = {
   container: HTMLElement;
   root: Document | ShadowRoot;
@@ -66,6 +81,7 @@ export function useMount(isolation: Isolation, pluginCss: string[]): Mount | nul
     }
 
     document.body.append(host);
+    showInTopLayer(host);
     setMount({ container, root });
     return () => {
       host.remove();
