@@ -1,5 +1,15 @@
 # react-devbelt
 
+## 0.6.0
+
+### Minor Changes
+
+- 64d2708: Console and Network logs now start empty after a page reload. Turn on **Preserve log** in either Window to keep that log across reloads.
+
+### Patch Changes
+
+- 2bbe83e: Grab no longer copies recent console errors and failed requests by default. Turn on **Grab includes errors** in the Display Window to include them.
+
 ## 0.5.1
 
 ### Patch Changes
