@@ -1,5 +1,35 @@
 # devbelt-plugin-tanstack-query
 
+## 0.2.0
+
+### Minor Changes
+
+- 68ccc68: The TanStack Query Window now shows the list beside the detail of the selected entry. Status counts
+  filter the list, fresh queries show a bar that drains as they go stale, and Refetch, Invalidate and
+  Reset moved to the detail.
+
+### Patch Changes
+
+- 47a6595: Keep long data readable: a Window comes back on screen after the browser shrinks or rotates, a long
+  storage key wraps in the detail view, storage rows line up and list keys in order, and the TanStack
+  Query table no longer breaks short values across lines.
+- 47a6595: Feel native on a phone: no tap flash or tap delay, long press no longer selects button labels, fields
+  do not zoom the page on iOS, and scrolling past the end of a panel leaves the page still.
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+- Updated dependencies [47a6595]
+  - react-devbelt@0.7.0
+
 ## 0.1.5
 
 ### Patch Changes
