@@ -7,3 +7,4 @@ dist
 .env*
 packages/react-devbelt/src/ui/css/styles.generated.ts
 coverage
+apps/kitchensink/screenshots/

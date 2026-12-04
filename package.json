@@ -13,6 +13,8 @@
     "format": "oxfmt",
     "dev": "turbo run dev --filter=./packages/*",
     "web": "pnpm --filter devbelt-web dev",
+    "screenshots": "pnpm build && pnpm --filter devbelt-example-kitchensink screenshots",
+    "screenshots:readme": "pnpm screenshots --readme",
     "knip": "knip",
     "check:prod-strip": "pnpm --filter react-devbelt check:prod-strip",
     "check:package": "turbo run check:package --filter=./packages/*",
