@@ -28,6 +28,10 @@ It floats over your app, inside a shadow root with its own stylesheet, so your C
     <td width="50%"><img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/console.png" alt="The Console window listing an error and a warning"></td>
     <td width="50%"><img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/viewport.png" alt="The page framed as a phone with the Viewport size buttons in the Belt"></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/tanstack-query.png" alt="The TanStack Query window listing queries beside the detail of a failed one"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/settings.png" alt="The Settings dialog with a switch to pin each tool to the Belt"></td>
+  </tr>
 </table>
 
 
