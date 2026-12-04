@@ -14,6 +14,8 @@ export type QueryRow = {
   failureCount: number;
   error: string | null;
   updatedAt: number;
+  /** Shortest finite `staleTime` among the observers. Null when there is none to count down. */
+  staleTime: number | null;
   ambiguous: boolean;
 };
 
@@ -145,6 +147,13 @@ function queryStatus(query: Query): QueryStatus {
   return query.isStale() ? "stale" : "fresh";
 }
 
+function shortestStaleTime(query: Query): number | null {
+  const times = query.observers
+    .map((observer) => observer.options.staleTime)
+    .filter((time): time is number => typeof time === "number" && Number.isFinite(time) && time > 0);
+  return times.length > 0 ? Math.min(...times) : null;
+}
+
 const queryRow = (query: Query): QueryRow => ({
   hash: query.queryHash,
   key: keyText(query.queryKey),
@@ -154,6 +163,7 @@ const queryRow = (query: Query): QueryRow => ({
   failureCount: query.state.fetchFailureCount,
   error: errorText(query.state.error),
   updatedAt: Math.max(query.state.dataUpdatedAt, query.state.errorUpdatedAt),
+  staleTime: shortestStaleTime(query),
   ambiguous: false,
 });
 

@@ -44,8 +44,8 @@ describe("filters", () => {
 
     fireEvent.change(screen.getByRole("searchbox", { name: "Filter" }), { target: { value: "todo" } });
 
-    expect(screen.getByRole("row", { name: /\["todos"\]/ })).toBeTruthy();
-    expect(screen.queryByRole("row", { name: /\["users"\]/ })).toBeNull();
+    expect(screen.getByRole("option", { name: /\["todos"\]/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /\["users"\]/ })).toBeNull();
   });
 
   it("narrows the active tab by status, including the Mutations tab", async () => {
@@ -62,16 +62,16 @@ describe("filters", () => {
       .execute(undefined);
     renderWindow();
 
-    fireEvent.change(screen.getByRole("combobox", { name: "Status" }), { target: { value: "error" } });
+    fireEvent.click(screen.getByRole("button", { name: /error/ }));
 
-    expect(screen.getByRole("row", { name: /\["users"\]/ })).toBeTruthy();
-    expect(screen.queryByRole("row", { name: /\["todos"\]/ })).toBeNull();
+    expect(screen.getByRole("option", { name: /\["users"\]/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /\["todos"\]/ })).toBeNull();
 
     fireEvent.click(screen.getByRole("tab", { name: "Mutations" }));
 
-    expect(screen.getByRole("row", { name: /\["save"\]/ })).toBeTruthy();
-    expect(screen.queryByRole("row", { name: /\["ping"\]/ })).toBeNull();
-    expect(screen.queryByRole("row", { name: /\["users"\]/ })).toBeNull();
+    expect(screen.getByRole("option", { name: /\["save"\]/ })).toBeTruthy();
+    expect(screen.queryByRole("option", { name: /\["ping"\]/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /\["users"\]/ })).toBeNull();
   });
 });
 
@@ -86,11 +86,11 @@ describe("failed rows", () => {
       .catch(() => {});
     renderWindow();
 
-    expect(screen.getByRole("row", { name: /\["users"\]/ }).textContent).toMatch(/Failed/);
-    expect(screen.getByRole("row", { name: /\["todos"\]/ }).textContent).not.toMatch(/Failed/);
+    expect(screen.getByRole("option", { name: /\["users"\]/ }).textContent).toMatch(/Failed/);
+    expect(screen.getByRole("option", { name: /\["todos"\]/ }).textContent).not.toMatch(/Failed/);
 
     fireEvent.click(screen.getByRole("tab", { name: "Mutations" }));
-    expect(screen.getByRole("row", { name: /\["save"\]/ }).textContent).toMatch(/Failed/);
+    expect(screen.getByRole("option", { name: /\["save"\]/ }).textContent).toMatch(/Failed/);
   });
 });
 
@@ -108,12 +108,12 @@ describe("mutation variables", () => {
     renderWindow();
     fireEvent.click(screen.getByRole("tab", { name: "Mutations" }));
 
-    const save = screen.getByRole("row", { name: /\["save"\]/ });
+    const save = screen.getByRole("option", { name: /\["save"\]/ });
     expect(save.textContent).toContain("Ada");
     expect(save.textContent).not.toContain("hunter2hunter2");
     expect(save.textContent).toContain("[redacted: 14 chars]");
 
-    const bulk = screen.getByRole("row", { name: /\["bulk"\]/ });
+    const bulk = screen.getByRole("option", { name: /\["bulk"\]/ });
     expect(bulk.textContent).toContain("note");
     expect(bulk.textContent).not.toContain("VAR_END");
 
@@ -135,18 +135,18 @@ describe("row detail", () => {
     await client.fetchQuery({ queryKey: ["user", 7], queryFn: () => Promise.reject(error) }).catch(() => {});
     renderWindow();
 
-    fireEvent.click(screen.getByRole("row", { name: /\["me"/ }));
+    fireEvent.click(screen.getByRole("option", { name: /\["me"/ }));
     const dataDetail = screen.getByRole("region", { name: "Details" });
     expect(dataDetail.textContent).toContain('["me",{"id":1}]');
     expect(dataDetail.textContent).toContain("Ada");
     expect(dataDetail.textContent).not.toContain("s3cr3t-value");
     expect(dataDetail.textContent).toContain("[redacted: 12 chars]");
 
-    fireEvent.click(screen.getByRole("row", { name: /\["user",7\]/ }));
+    fireEvent.click(screen.getByRole("option", { name: /\["user",7\]/ }));
     const errorDetail = screen.getByRole("region", { name: "Details" });
     expect(errorDetail.textContent).toContain('["user",7]');
     expect(errorDetail.textContent).toContain("at explode (demo.js:10:2)");
-    expect(screen.getByRole("row", { name: /\["user",7\]/ }).textContent).not.toContain("demo.js");
+    expect(screen.getByRole("option", { name: /\["user",7\]/ }).textContent).not.toContain("demo.js");
 
     const bundle = plugin.debugSections!().join("\n");
     expect(bundle).not.toContain("Ada");
@@ -159,7 +159,7 @@ describe("row detail", () => {
     await client.fetchQuery({ queryKey: ["blob"], queryFn: () => ({ note }) });
     renderWindow();
 
-    fireEvent.click(screen.getByRole("row", { name: /\["blob"\]/ }));
+    fireEvent.click(screen.getByRole("option", { name: /\["blob"\]/ }));
     expect(screen.getByRole("region", { name: "Details" }).textContent).not.toContain("SENTINEL_END");
 
     fireEvent.click(screen.getByRole("button", { name: "Show full data" }));
@@ -181,7 +181,7 @@ describe("ambiguous keys", () => {
     });
     renderWindow();
 
-    const rows = screen.getAllByRole("row", { name: /\["item",1\]/ });
+    const rows = screen.getAllByRole("option", { name: /\["item",1\]/ });
     expect(rows).toHaveLength(2);
     for (const row of rows) expect(row.textContent).toContain("Ambiguous key");
 

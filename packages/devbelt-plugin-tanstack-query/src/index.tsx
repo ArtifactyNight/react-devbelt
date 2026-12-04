@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { clampLimit, errorResult, text, type AgentTool } from "react-devbelt/core";
 import { definePlugin, type DevBeltPlugin, type ToolbarApi } from "react-devbelt";
-import { chipClass, JsonCode, MorphText } from "react-devbelt/ui";
+import { chipClass, JsonCode, Listbox, ListboxItem, MorphText } from "react-devbelt/ui";
 
 import {
   dataJson,
@@ -25,6 +25,8 @@ export type TanstackQueryOptions = {
   /** Agent options. Read tools are always on; write tools need `write: true` (ADR 0003). */
   agent?: { write?: boolean };
 };
+
+type Tab = "queries" | "mutations";
 
 const owners = new Map<string, object>();
 
@@ -75,26 +77,64 @@ const QUERY_STATUSES = ["fetching", "paused", "error", "stale", "fresh", "inacti
 const MUTATION_STATUSES = ["idle", "pending", "paused", "success", "error"] as const;
 const STATUSES = [...QUERY_STATUSES, ...MUTATION_STATUSES];
 
-// Only layout and inherited colour: the toolbar's stylesheet cannot be extended, so
-// anything this plugin needs beyond the shared `react-devbelt/ui` classes lives here.
+// The toolbar's stylesheet cannot be extended, so anything this plugin needs beyond the
+// shared `react-devbelt/ui` classes lives here. Colours come from the Belt's tokens only.
 const STYLES = `
-.tq-window{font-size:12px;padding:8px;overflow:auto;height:100%;scrollbar-width:thin;scrollbar-color:color-mix(in oklab,currentColor 25%,transparent) transparent}
-.tq-tabs{display:flex;gap:4px;margin-bottom:8px}
-.tq-filters{display:flex;gap:6px;margin-bottom:8px}
-.tq-filter{font:inherit;min-width:0;min-height:24px}
-.tq-table{width:100%;border-collapse:collapse}
-.tq-table td,.tq-table th{padding:2px 6px;text-align:left;vertical-align:top}
-.tq-key{font-family:ui-monospace,monospace;word-break:break-all}
-.tq-error{font-weight:600;text-decoration:underline dotted}
-.tq-failed{font-weight:700}
-.tq-ambiguous{font-weight:700}
-.tq-empty{opacity:.7}
-.tq-detail{margin-top:8px;padding-top:8px;border-top:1px solid currentColor}
-.tq-detail h3{margin:8px 0 4px;font-size:11px;font-weight:600}
-.tq-detail pre{margin:0;white-space:pre-wrap;word-break:break-all}
-.tq-actions{white-space:nowrap}
-.tq-actions>*{margin-left:4px}
+.tq-window{container-type:inline-size;display:flex;flex:1;flex-direction:column;height:100%;min-height:0;font-size:12px;color:var(--color-fg)}
+.tq-window :focus-visible{outline:2px solid var(--color-focus);outline-offset:-2px}
+.tq-bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px;border-bottom:1px solid var(--color-line)}
+.tq-tabs{display:flex;gap:4px;margin-right:4px}
+.tq-counts{display:flex;flex-basis:100%;flex-wrap:wrap;gap:4px}
+.tq-count{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px;border-radius:99px;border:1px solid var(--color-line)}
+.tq-count:hover{background:var(--color-hover)}
+.tq-count[data-zero]{color:var(--color-fg-tertiary)}
+.tq-count[aria-pressed="true"]{border-color:var(--tq-c);background:color-mix(in oklab,var(--tq-c) 15%,transparent)}
+.tq-count b{font-variant-numeric:tabular-nums}
+.tq-filter{font:inherit;flex:1;min-width:12ch;max-width:200px;height:24px;margin-left:auto;padding:0 10px;border-radius:99px;border:1px solid var(--color-line-strong);background:var(--color-hover-subtle);color:inherit}
+.tq-split{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:minmax(0,1fr)}
+.tq-list,.tq-side{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--color-track) transparent}
+.tq-list{padding:4px;border-right:1px solid var(--color-line)}
+.tq-list [role="listbox"]{outline:none}
+.tq-side{padding:12px}
+.tq-row{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;min-height:34px;padding:4px 10px;overflow:hidden;border-radius:8px;cursor:default}
+.tq-row[data-highlighted]{background:var(--color-hover-subtle)}
+.tq-row[data-s="error"]{background:color-mix(in oklab,var(--color-danger) 10%,transparent)}
+.tq-row[data-selected]{background:var(--color-selected);box-shadow:inset 0 0 0 1px var(--color-accent)}
+.tq-row[data-s="inactive"] .tq-key{color:var(--color-fg-tertiary)}
+.tq-dot{width:7px;height:7px;border-radius:99px;background:var(--tq-c)}
+.tq-key{font-family:ui-monospace,monospace;font-size:11px}
+.tq-clip{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tq-sub{grid-column:2/-1;font-size:11px;color:var(--color-fg-tertiary)}
+.tq-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.tq-error{color:var(--color-danger-fg)}
+.tq-ambiguous{grid-column:2/-1;font-size:11px;color:var(--color-warning-fg)}
+.tq-meter,.tq-sweep{position:absolute;left:10px;right:10px;bottom:1px;height:1px;overflow:hidden}
+.tq-meter>span{display:block;height:100%;background:var(--color-success);transform-origin:left;transition:transform 1s linear}
+.tq-sweep::after{content:"";display:block;width:40%;height:100%;background:linear-gradient(90deg,transparent,var(--color-accent),transparent);animation:tq-sweep 900ms linear infinite}
+@keyframes tq-sweep{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.tq-muted{color:var(--color-fg-tertiary);font-variant-numeric:tabular-nums}
+.tq-empty{padding:8px;color:var(--color-fg-tertiary)}
+.tq-head{display:flex;align-items:flex-start;gap:8px}
+.tq-head .tq-key{line-height:18px;word-break:break-all}
+.tq-pill{flex:none;padding:0 8px;border-radius:99px;font-size:10px;font-weight:600;line-height:18px;color:var(--tq-c);background:color-mix(in oklab,var(--tq-c) 15%,transparent)}
+.tq-actions{display:flex;gap:6px;margin-top:10px}
+.tq-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:10px;overflow:hidden;border:1px solid var(--color-line);border-radius:8px;background:var(--color-line)}
+.tq-stats>div{padding:6px 8px;background:var(--color-surface)}
+.tq-stats dt{font-size:10px;color:var(--color-fg-tertiary)}
+.tq-stats dd{font-variant-numeric:tabular-nums}
+.tq-side h3{margin:12px 0 6px;font-size:11px;font-weight:600;color:var(--color-fg-tertiary)}
+.tq-block{padding:10px;border-radius:8px;background:var(--color-hover-subtle)}
+.tq-side pre.tq-error{margin:0;padding:10px;border-radius:8px;font-size:11px;white-space:pre-wrap;word-break:break-word;background:color-mix(in oklab,var(--color-danger) 10%,transparent)}
+.tq-block+button{margin-top:6px}
+[data-s="fetching"],[data-s="pending"]{--tq-c:var(--color-accent)}
+[data-s="fresh"],[data-s="success"]{--tq-c:var(--color-success)}
+[data-s="stale"],[data-s="paused"]{--tq-c:var(--color-warning)}
+[data-s="error"]{--tq-c:var(--color-danger)}
+[data-s="inactive"],[data-s="idle"]{--tq-c:var(--color-fg-disabled)}
 .tq-badge{font-size:10px;font-variant-numeric:tabular-nums}
+@container (max-width:520px){.tq-split{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}.tq-list{border-right:0;border-bottom:1px solid var(--color-line)}.tq-filter{max-width:none}}
+@media (pointer:coarse){.tq-filter{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.tq-meter>span{transition:none}.tq-sweep::after{width:100%;animation:none}}
 `;
 
 const frame = (fn: () => void) =>
@@ -105,7 +145,11 @@ const frame = (fn: () => void) =>
 const relative = (at: number) => {
   if (!at) return "never";
   const s = Math.max(0, Math.round((Date.now() - at) / 1000));
-  return s < 60 ? `${s}s ago` : `${Math.round(s / 60)}m ago`;
+  if (s < 60) return `${s}s ago`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `${m}m ago`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${h}h ago` : `${Math.round(h / 24)}d ago`;
 };
 
 const plural = (n: number, word: string, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
@@ -198,75 +242,52 @@ export function tanstackQuery(queryClient: QueryClient, options: TanstackQueryOp
     return null;
   };
 
-  const QueriesTable = ({ rows, onSelect }: { rows: QueryRow[]; onSelect: (hash: string) => void }) =>
-    rows.length === 0 ? (
-      <p className="tq-empty">No queries.</p>
-    ) : (
-      <table className="tq-table">
-        <tbody>
-          {rows.slice(0, max).map((row) => (
-            <tr
-              key={row.hash}
-              className={row.status === "error" ? "tq-failed" : undefined}
-              onClick={() => onSelect(row.hash)}
-            >
-              <td className="tq-key">
-                {row.key}
-                {row.ambiguous ? <span className="tq-ambiguous"> Ambiguous key</span> : null}
-              </td>
-              <td>
-                {row.status}
-                {row.status === "error" ? <span className="tq-failed"> Failed</span> : null}
-              </td>
-              <td>{plural(row.observers, "observer")}</td>
-              <td>{plural(row.fetchCount, "fetch", "fetches")}</td>
-              <td>{relative(row.updatedAt)}</td>
-              <td className="tq-error">{row.error}</td>
-              <td className="tq-actions">
-                {(["refetch", "invalidate", "reset"] as const).map((action) => (
-                  <button
-                    key={action}
-                    type="button"
-                    className={chipClass}
-                    aria-label={`${action[0].toUpperCase()}${action.slice(1)} ${row.key}`}
-                    onClick={() => act(action, row.key)}
-                  >
-                    {action[0].toUpperCase()}
-                    {action.slice(1)}
-                  </button>
-                ))}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+  const QueryItem = ({ row }: { row: QueryRow }) => {
+    const left = row.staleTime === null ? 1 : Math.max(0, 1 - (Date.now() - row.updatedAt) / row.staleTime);
+    return (
+      <ListboxItem value={row.hash} label={row.key} className="tq-row" data-s={row.status}>
+        <span className="tq-dot" aria-hidden="true" />
+        <span className="tq-key tq-clip" title={row.key}>
+          {row.key}
+        </span>
+        <span className="tq-muted">{row.status === "fetching" ? "" : relative(row.updatedAt)}</span>
+        <span className="tq-sr">
+          {` ${row.status}, ${plural(row.observers, "observer")}, ${plural(row.fetchCount, "fetch", "fetches")}`}
+        </span>
+        {row.ambiguous ? <span className="tq-ambiguous">Ambiguous key</span> : null}
+        {row.error ? (
+          <span className="tq-sub tq-error tq-clip">
+            {row.status === "error" ? "Failed · " : ""}
+            {row.error}
+          </span>
+        ) : null}
+        {row.status === "fresh" ? (
+          <span className="tq-meter" aria-hidden="true">
+            <span style={{ transform: `scaleX(${left})` }} />
+          </span>
+        ) : null}
+        {row.status === "fetching" ? <span className="tq-sweep" aria-hidden="true" /> : null}
+      </ListboxItem>
     );
+  };
 
-  const MutationsTable = ({ rows, onSelect }: { rows: MutationRow[]; onSelect: (hash: string) => void }) =>
-    rows.length === 0 ? (
-      <p className="tq-empty">No mutations.</p>
-    ) : (
-      <table className="tq-table">
-        <tbody>
-          {rows.slice(0, max).map((row) => (
-            <tr
-              key={row.hash}
-              className={row.status === "error" ? "tq-failed" : undefined}
-              onClick={() => onSelect(row.hash)}
-            >
-              <td className="tq-key">{row.key}</td>
-              <td>
-                {row.status}
-                {row.status === "error" ? <span className="tq-failed"> Failed</span> : null}
-              </td>
-              <td>{relative(row.at)}</td>
-              <td className="tq-key">{row.variables}</td>
-              <td className="tq-error">{row.error}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    );
+  const MutationItem = ({ row }: { row: MutationRow }) => (
+    <ListboxItem value={row.hash} label={row.key || "Mutation"} className="tq-row" data-s={row.status}>
+      <span className="tq-dot" aria-hidden="true" />
+      <span className="tq-key tq-clip" title={row.key}>
+        {row.key || "Mutation"}
+      </span>
+      <span className="tq-muted">{relative(row.at)}</span>
+      <span className="tq-sr">{` ${row.status}`}</span>
+      {row.variables ? <span className="tq-sub tq-key tq-clip">{row.variables}</span> : null}
+      {row.error ? (
+        <span className="tq-sub tq-error tq-clip">
+          {row.status === "error" ? "Failed · " : ""}
+          {row.error}
+        </span>
+      ) : null}
+    </ListboxItem>
+  );
 
   function JsonBlock({ code }: { code: string }) {
     const [open, setOpen] = useState(false);
@@ -274,7 +295,9 @@ export function tanstackQuery(queryClient: QueryClient, options: TanstackQueryOp
     const shown = truncated && !open ? `${code.slice(0, DATA_LIMIT)}…` : code;
     return (
       <>
-        <JsonCode code={shown} />
+        <div className="tq-block">
+          <JsonCode code={shown} />
+        </div>
         {truncated ? (
           <button type="button" className={chipClass} onClick={() => setOpen((value) => !value)}>
             {open ? "Show less" : "Show full data"}
@@ -284,76 +307,154 @@ export function tanstackQuery(queryClient: QueryClient, options: TanstackQueryOp
     );
   }
 
-  function Detail({ kind, hash }: { kind: "queries" | "mutations"; hash: string }) {
-    if (kind === "queries") {
-      const query = queryClient.getQueryCache().getAll().find((entry) => entry.queryHash === hash);
-      if (!query) return null;
-      const data = dataJson(query.state.data);
-      const error = errorDetail(query.state.error);
-      return (
-        <section className="tq-detail" aria-label="Details">
-          <h3>Key</h3>
-          <p className="tq-key">{keyText(query.queryKey)}</p>
-          <h3>Data</h3>
-          {data === null ? <p className="tq-empty">No data</p> : <JsonBlock code={data} />}
-          <h3>Error</h3>
-          {error === null ? <p className="tq-empty">No error</p> : <pre className="tq-error">{error}</pre>}
-        </section>
-      );
-    }
-    const mutation = queryClient.getMutationCache().getAll().find((entry) => String(entry.mutationId) === hash);
-    if (!mutation) return null;
-    const variables = dataJson(mutation.state.variables);
-    const error = errorDetail(mutation.state.error);
-    return (
-      <section className="tq-detail" aria-label="Details">
-        <h3>Key</h3>
-        <p className="tq-key">{keyText(mutation.options.mutationKey)}</p>
-        <h3>Variables</h3>
-        {variables === null ? <p className="tq-empty">No variables</p> : <JsonBlock code={variables} />}
+  const Head = ({ status, name }: { status: string; name: string }) => (
+    <div className="tq-head" data-s={status}>
+      <span className="tq-pill">{status}</span>
+      <p className="tq-key">{name}</p>
+    </div>
+  );
+
+  const Stats = ({ items }: { items: Array<[string, string | number]> }) => (
+    <dl className="tq-stats">
+      {items.map(([name, value]) => (
+        <div key={name}>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
+  const Value = ({ title, code, empty }: { title: string; code: string | null; empty: string }) => (
+    <>
+      <h3>{title}</h3>
+      {code === null ? <p className="tq-muted">{empty}</p> : <JsonBlock code={code} />}
+    </>
+  );
+
+  const ErrorBlock = ({ error }: { error: string | null }) =>
+    error === null ? null : (
+      <>
         <h3>Error</h3>
-        {error === null ? <p className="tq-empty">No error</p> : <pre className="tq-error">{error}</pre>}
+        <pre className="tq-error">{error}</pre>
+      </>
+    );
+
+  function QueryDetail({ row }: { row: QueryRow }) {
+    const query = queryClient.getQueryCache().getAll().find((entry) => entry.queryHash === row.hash);
+    if (!query) return null;
+    return (
+      <section aria-label="Details">
+        <Head status={row.status} name={row.key} />
+        <div className="tq-actions">
+          {(["refetch", "invalidate", "reset"] as const).map((action) => {
+            const verb = `${action[0].toUpperCase()}${action.slice(1)}`;
+            return (
+              <button
+                key={action}
+                type="button"
+                className={chipClass}
+                aria-label={`${verb} ${row.key}`}
+                onClick={() => act(action, row.key)}
+              >
+                {verb}
+              </button>
+            );
+          })}
+        </div>
+        <Stats
+          items={[
+            ["Observers", row.observers],
+            ["Fetches", row.fetchCount],
+            ["Updated", relative(row.updatedAt)],
+          ]}
+        />
+        <ErrorBlock error={errorDetail(query.state.error)} />
+        <Value title="Data" code={dataJson(query.state.data)} empty="No data" />
       </section>
     );
   }
 
+  function MutationDetail({ row }: { row: MutationRow }) {
+    const mutation = queryClient.getMutationCache().getAll().find((entry) => String(entry.mutationId) === row.hash);
+    if (!mutation) return null;
+    return (
+      <section aria-label="Details">
+        <Head status={row.status} name={row.key || "Mutation"} />
+        <Stats
+          items={[
+            ["Failures", row.failureCount],
+            ["Submitted", relative(row.at)],
+          ]}
+        />
+        <ErrorBlock error={errorDetail(mutation.state.error)} />
+        <Value title="Variables" code={dataJson(mutation.state.variables)} empty="No variables" />
+      </section>
+    );
+  }
+
+  /** Re-renders every second, so ages and freshness bars move while the cache is quiet. */
+  function useTick() {
+    const [, setTick] = useState(0);
+    useEffect(() => {
+      const timer = setInterval(() => setTick((value) => value + 1), 1000);
+      return () => clearInterval(timer);
+    }, []);
+  }
+
   function Window() {
     useVersion();
-    const [tab, setTab] = useStateTab();
+    useTick();
+    const [tab, setTab] = useState<Tab>("queries");
     const [query, setQuery] = useState("");
     const [status, setStatus] = useState("");
     const [selected, setSelected] = useState<string | null>(null);
     const needle = query.trim().toLowerCase();
-    const statuses = tab === "queries" ? QUERY_STATUSES : MUTATION_STATUSES;
-    const activeStatus = (statuses as readonly string[]).includes(status) ? status : "";
+    const statuses: readonly string[] = tab === "queries" ? QUERY_STATUSES : MUTATION_STATUSES;
+    const activeStatus = statuses.includes(status) ? status : "";
+    const allQueries = queryRows(queryClient);
+    const allMutations = mutationRows(queryClient);
+    const all: Array<{ status: string }> = tab === "queries" ? allQueries : allMutations;
     const matches = (parts: Array<string | null>, rowStatus: string) =>
       (!activeStatus || rowStatus === activeStatus) &&
       (!needle || parts.some((part) => (part ?? "").toLowerCase().includes(needle)));
-    const queries = queryRows(queryClient).filter((row) => matches([row.key, row.error], row.status));
-    const mutations = mutationRows(queryClient).filter((row) =>
-      matches([row.key, row.error, row.variables], row.status),
-    );
+    // The cap keeps failed and newest entries; queries then sort by key, so rows hold still on refetch.
+    const queries = allQueries
+      .filter((row) => matches([row.key, row.error], row.status))
+      .slice(0, max)
+      .sort((a, b) => a.key.localeCompare(b.key));
+    const mutations = allMutations
+      .filter((row) => matches([row.key, row.error, row.variables], row.status))
+      .slice(0, max);
+    const rows: Array<{ hash: string; status: string }> = tab === "queries" ? queries : mutations;
+    // The detail follows the first failure until a person touches the list or the detail.
+    const shown =
+      rows.find((row) => row.hash === selected) ?? rows.find((row) => row.status === "error") ?? rows[0];
+    const shownQuery = tab === "queries" ? queries.find((row) => row.hash === shown?.hash) : undefined;
+    const shownMutation = tab === "mutations" ? mutations.find((row) => row.hash === shown?.hash) : undefined;
+    const pin = () => setSelected(shown?.hash ?? null);
+
     return (
       <div className="tq-window">
-        <div className="tq-tabs" role="tablist">
-          {(["queries", "mutations"] as const).map((name) => (
-            <button
-              key={name}
-              type="button"
-              className={chipClass}
-              data-pressed={tab === name ? "" : undefined}
-              role="tab"
-              aria-selected={tab === name}
-              onClick={() => {
-                setTab(name);
-                setSelected(null);
-              }}
-            >
-              {name === "queries" ? "Queries" : "Mutations"}
-            </button>
-          ))}
-        </div>
-        <div className="tq-filters">
+        <div className="tq-bar">
+          <div className="tq-tabs" role="tablist">
+            {(["queries", "mutations"] as const).map((name) => (
+              <button
+                key={name}
+                type="button"
+                className={chipClass}
+                data-pressed={tab === name ? "" : undefined}
+                role="tab"
+                aria-selected={tab === name}
+                onClick={() => {
+                  setTab(name);
+                  setSelected(null);
+                }}
+              >
+                {name === "queries" ? "Queries" : "Mutations"}
+              </button>
+            ))}
+          </div>
           <input
             type="search"
             className="tq-filter"
@@ -362,26 +463,50 @@ export function tanstackQuery(queryClient: QueryClient, options: TanstackQueryOp
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <select
-            className="tq-filter"
-            aria-label="Status"
-            value={activeStatus}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">Any status</option>
-            {statuses.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+          <div className="tq-counts">
+            {statuses.map((name) => {
+              const count = all.filter((row) => row.status === name).length;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  className="tq-count"
+                  data-s={name}
+                  data-zero={count === 0 ? "" : undefined}
+                  aria-pressed={activeStatus === name}
+                  onClick={() => setStatus(activeStatus === name ? "" : name)}
+                >
+                  <span className="tq-dot" aria-hidden="true" />
+                  <b>{count}</b> {name}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        {tab === "queries" ? (
-          <QueriesTable rows={queries} onSelect={setSelected} />
-        ) : (
-          <MutationsTable rows={mutations} onSelect={setSelected} />
-        )}
-        {selected ? <Detail kind={tab} hash={selected} /> : null}
+        <div className="tq-split" onPointerDownCapture={pin} onFocusCapture={pin}>
+          <div className="tq-list">
+            {rows.length === 0 ? (
+              <p className="tq-empty">
+                {all.length === 0 ? `No ${tab}.` : `No ${tab} match the filter.`}
+              </p>
+            ) : (
+              <Listbox
+                key={tab}
+                aria-label={tab === "queries" ? "Queries" : "Mutations"}
+                value={shown?.hash ?? null}
+                onValueChange={(value) => setSelected(typeof value === "string" ? value : null)}
+              >
+                {tab === "queries"
+                  ? queries.map((row) => <QueryItem key={row.hash} row={row} />)
+                  : mutations.map((row) => <MutationItem key={row.hash} row={row} />)}
+              </Listbox>
+            )}
+          </div>
+          <div className="tq-side">
+            {shownQuery ? <QueryDetail key={shownQuery.hash} row={shownQuery} /> : null}
+            {shownMutation ? <MutationDetail key={shownMutation.hash} row={shownMutation} /> : null}
+          </div>
+        </div>
       </div>
     );
   }
@@ -497,8 +622,4 @@ export function tanstackQuery(queryClient: QueryClient, options: TanstackQueryOp
       ];
     },
   });
-}
-
-function useStateTab() {
-  return useState<"queries" | "mutations">("queries");
 }
