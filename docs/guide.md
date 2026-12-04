@@ -158,8 +158,10 @@ Create the array once at module level, not inside a component. With your own lis
 
 ### 💡 Toolbar tips
 
-- Right-click (or long-press) a pinned tool for its own options (the same section as in More tools) and **Unpin from toolbar**.
-- `Ctrl`/`⌘` + `.` collapses the toolbar to its chip (and brings back a hidden one). `Ctrl`/`⌘` + `/` hides everything, windows included, until you press it again. Both work with focus in a text field or in the framed page, and both are in More tools. Hiding is not saved: a reload shows the toolbar again.
+- Drag the chevron at the end of the toolbar to any window edge; on the left and right the toolbar turns vertical. `Alt`+arrows on the chevron move it, and **Reset layout** puts it back.
+- **More tools** opens Settings: search it, open or pin any tool, and change each plugin's options.
+- Right-click (or long-press) a pinned tool for its own options (its own menu section) and **Unpin from toolbar**.
+- `Ctrl`/`⌘` + `.` collapses the toolbar to a small pill (and brings back a hidden one). `Ctrl`/`⌘` + `/` hides everything, windows included, until you press it again. Both work with focus in a text field or in the framed page, and both are in More tools under General. Hiding is not saved: a reload shows the toolbar again.
 - Text that changes while you watch it, such as the request count, the breakpoint readout and the "Copied" confirmations, morphs between values with [Torph](https://torph.lochie.me).
 
 ### 🧩 Opt-in plugins
