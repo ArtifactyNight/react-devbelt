@@ -34,7 +34,17 @@
 
 * { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+
+/* Touch: no double-tap-zoom wait, and a long press on a control never selects its label. */
+a, button { touch-action: manipulation; }
+button, .btn, .nav a, footer a, [data-slot="tabs-tab"], [data-slot="accordion-trigger"] {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* The tap flash is off, so controls without their own press state get one. */
+.nav a:active, footer a:active, [data-slot="tabs-tab"]:active, [data-slot="accordion-trigger"]:active {
+  opacity: 0.6;
+}
 
 body {
   margin: 0;
@@ -55,7 +65,11 @@ img { display: block; max-width: 100%; height: auto; }
   border-radius: 6px;
 }
 
-.wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+/* viewport-fit=cover paints under the notch, so content is padded back out. */
+.wrap {
+  max-width: 1160px; margin: 0 auto;
+  padding: env(safe-area-inset-top) max(20px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+}
 
 /* ---------- entrance: one cascade on load, transform + opacity only ---------- */
 
@@ -232,7 +246,11 @@ kbd {
   &:active { transform: scale(0.94); }
   & svg { width: 15px; height: 15px; }
 }
-.stage-note { margin: 12px 2px 0; color: var(--muted); font-size: 0.9rem; min-height: 1.6em; }
+.stage-note {
+  display: grid; margin: 12px 2px 0; color: var(--muted); font-size: 0.9rem;
+  & p { grid-area: 1 / 1; margin: 0; }
+  & p:not([data-current]) { visibility: hidden; }
+}
 
 /* ---------- faq ---------- */
 
@@ -293,7 +311,7 @@ kbd {
 
 footer {
   display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between;
-  padding: 32px 0 160px; margin-top: 24px;
+  padding: 32px 0 calc(160px + env(safe-area-inset-bottom)); margin-top: 24px;
   color: var(--muted); font-size: 0.9rem;
 }
 footer nav { display: flex; gap: 20px; }

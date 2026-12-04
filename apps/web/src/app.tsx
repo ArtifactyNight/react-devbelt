@@ -107,7 +107,7 @@ const shots = [
     icon: LuNetwork,
     src: "/videos/network.mp4",
     poster: "/images/network.png",
-    note: "Every fetch and XHR, with bodies, a waterfall, cURL export and replay.",
+    note: "Every fetch and XHR, with bodies, a list beside the detail, cURL export and replay.",
   },
   {
     id: "console",
@@ -215,7 +215,14 @@ function Showcase() {
           </TabsPanel>
         ))}
       </Tabs>
-      <p className="stage-note">{current.note}</p>
+      {/* Every note takes part in layout, so the tour never moves the page below. */}
+      <div className="stage-note">
+        {shots.map((s) => (
+          <p key={s.id} data-current={s === current ? "" : undefined}>
+            {s.note}
+          </p>
+        ))}
+      </div>
     </div>
   );
 }
@@ -223,7 +230,7 @@ function Showcase() {
 const features = [
   {
     title: "Network",
-    text: "Every fetch and XHR, with bodies, a waterfall, cURL export and replay. Auth headers are masked.",
+    text: "Every fetch and XHR, with bodies, a list beside the detail, cURL export and replay. Auth headers are masked.",
   },
   {
     title: "Console",
