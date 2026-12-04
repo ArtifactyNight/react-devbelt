@@ -24,7 +24,7 @@ It floats over your app. It lives in a **shadow root** with its own stylesheet: 
 - 🌐 **Network**: every `fetch` and XHR, with bodies, a waterfall, cURL / fetch export and replay
 - 🐛 **Console**: `console.error`, `console.warn`, uncaught errors and unhandled rejections, with stacks
 - 📱 **Viewport**: frame the page as a phone, iPad, laptop or custom size (keys `1`–`6`)
-- 🎯 **Grab**: point at an element (key `G`), copy it with its component stack and source location
+- 🎯 **Grab**: point at an element (key `G`), copy it with its component stack and source location. Turn on **Grab includes errors** in Display to add recent problems
 - 🤖 **Debug bundle**: page, viewport, errors and failed requests in one paste for your AI assistant
 - 🗄️ **Storage** *(opt-in)*: view, edit and clear localStorage, sessionStorage and readable cookies. Secret-looking values are Redacted
 - 📐 **Breakpoint** *(opt-in)*: current breakpoint and width, plus an outline-everything toggle

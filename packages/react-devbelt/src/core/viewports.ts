@@ -41,7 +41,7 @@ export const DISPLAY_DEFAULTS: DisplaySettings = {
   customWidth: 1024,
   customHeight: 768,
   dark: false,
-  attachProblems: true,
+  attachProblems: false,
 };
 
 export const DISPLAY_STORAGE_KEY = "display";

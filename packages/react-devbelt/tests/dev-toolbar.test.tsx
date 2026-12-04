@@ -775,13 +775,13 @@ test("tools are offered to a WebMCP browser and removed on unmount", () => {
   }
 });
 
-test("Grab appends recent problems unless the setting is off", async () => {
+test("Grab appends recent problems only when the setting is on", async () => {
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
   send("POST", "https://api.test/api/v1/pay", 500);
 
   await user.click(screen.getByRole("button", { name: "Grab element" }));
-  expect(grabProps.current?.appendix?.()).toContain("POST /api/v1/pay → 500");
+  expect(grabProps.current?.appendix).toBeUndefined();
   await user.click(screen.getByRole("button", { name: "Grab element" }));
 
   await fromMenu(user, "Display");
@@ -790,7 +790,7 @@ test("Grab appends recent problems unless the setting is off", async () => {
   );
   await user.click(screen.getByRole("button", { name: "Close Display" }));
   await user.click(screen.getByRole("button", { name: "Grab element" }));
-  expect(grabProps.current?.appendix).toBeUndefined();
+  expect(grabProps.current?.appendix?.()).toContain("POST /api/v1/pay → 500");
 });
 
 test("waterfall bars are placed by CSS variables on the row and the list", async () => {
