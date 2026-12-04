@@ -1,5 +1,49 @@
 # react-devbelt
 
+## 0.7.0
+
+### Minor Changes
+
+- 47a6595: The Console Plugin has a new terminal icon and more help for AI assistants:
+
+  - Send one message, or the listed ones, to an AI tool with a prompt to fix them.
+  - Messages show the React owner stack where React can tell.
+  - Secrets in console output (JWTs, `Bearer` credentials, values assigned to a secret-looking name)
+    are Redacted.
+  - The `devbelt_get_console` Agent tool filters by `id`, `search` and `since`.
+
+- 47a6595: The toolbar now docks to any edge of the window and turns vertical on the left and right. Drag it
+  by the collapse chevron, which sits at its end; the separate drag handle and chip are gone.
+  Collapsed, it folds to a small pill. Alt+arrows move it, and Reset layout puts it
+  back. A position saved by an earlier version is not carried over.
+- 47a6595: The Network Window now shows the request list beside the detail. The detail follows the newest
+  request until you pick one, and the selected row has a solid background. The waterfall column is
+  gone.
+- 47a6595: New colours: softer neutral surfaces and text, quieter hover and border steps, a neutral focus ring,
+  and blue in place of sky for accents. Token names are unchanged, plus `surface-sidebar`.
+- 47a6595: **More tools** opens a Settings window in place of a dropdown: panes down the side with a search,
+  the version in the sidebar (a link to the repository), General (panel mode, collapse, hide, Reset layout), Tools (open, run and pin) and a pane per plugin
+  with options. The plugin API gains `settings: { Component, keywords }`, `useToolbar().closeSettings()`,
+  and `SettingsGroup`, `SettingsRow`, `SettingsAction`, `SettingsSwitch` and `SettingsChoices` in
+  `react-devbelt/ui`. A plugin with only a `MenuSection` offers it as an Options menu in its pane.
+- 47a6595: Switching the Viewport now animates the device Frame. The framed page is resized for real along
+  the way, so you can watch its breakpoints change. Reduced motion switches at once.
+
+### Patch Changes
+
+- 47a6595: The toolbar appears about 300ms sooner after a page load: its code is fetched as soon as the app
+  imports `<DevBelt />`, and it no longer waits behind a Suspense fallback.
+- 47a6595: Stop small layout jumps: toolbar badges and filter counts keep their width as numbers grow, and
+  panel content no longer moves sideways when a scrollbar appears.
+- 47a6595: Keep long data readable: a Window comes back on screen after the browser shrinks or rotates, a long
+  storage key wraps in the detail view, storage rows line up and list keys in order, and the TanStack
+  Query table no longer breaks short values across lines.
+- 47a6595: A scrolled menu now fades into its own dark surface at the edges instead of showing the page through.
+- 47a6595: Feel native on a phone: no tap flash or tap delay, long press no longer selects button labels, fields
+  do not zoom the page on iOS, and scrolling past the end of a panel leaves the page still.
+- 47a6595: Buttons and other controls no longer draw a focus ring; only text fields do.
+- 47a6595: Switching the Viewport no longer flashes the device name and size in the middle of the page.
+
 ## 0.6.0
 
 ### Minor Changes
