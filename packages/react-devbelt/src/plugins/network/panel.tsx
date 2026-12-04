@@ -4,7 +4,6 @@ import { MiddleTruncate } from "../../ui/primitives/middle-truncate";
 import { PreserveToggle } from "../../ui/primitives/preserve-toggle";
 import {
   memo,
-  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -166,7 +165,7 @@ function Body({ value, title }: { value: string | null; title: string }) {
 }
 
 const tabClass =
-  "rounded-md px-2.5 py-1 text-fg-secondary hover:text-fg data-selected:bg-hover data-selected:text-fg focus-visible:outline-2 focus-visible:outline-focus";
+"rounded-md px-2.5 py-1 text-fg-secondary hover:text-fg data-selected:bg-hover data-selected:text-fg focus-visible:outline-none";
 
 const COPY_PARTS_KEY = "network-copy-parts";
 const COPY_OPTIONS: { key: keyof CopyParts; label: string }[] = [
@@ -192,7 +191,7 @@ function copyText(text: string) {
 }
 
 const secondaryCopyClass =
-  "inline-flex h-7 flex-1 items-center justify-center rounded-md border border-line-strong font-medium text-fg hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+"inline-flex h-7 flex-1 items-center justify-center rounded-md border border-line-strong font-medium text-fg hover:bg-hover focus-visible:outline-none";
 
 function CopyMenu({ entry }: { entry: NetworkEntry }) {
   const [parts, setParts] = useState<CopyParts>(readCopyParts);
@@ -232,7 +231,7 @@ function CopyMenu({ entry }: { entry: NetworkEntry }) {
               <Checkbox
                 checked={parts[key]}
                 onCheckedChange={(checked) => toggle(key, checked === true)}
-                className="inline-flex size-4 items-center justify-center rounded border border-line-control bg-transparent text-fg-inverse focus-visible:outline-2 focus-visible:outline-focus data-checked:border-line-inverse data-checked:bg-inverse"
+                className="inline-flex size-4 items-center justify-center rounded border border-line-control bg-transparent text-fg-inverse focus-visible:outline-none data-checked:border-line-inverse data-checked:bg-inverse"
               >
                 <CheckboxIndicator>
                   <CheckIcon className="size-3" aria-hidden="true" />
@@ -245,7 +244,7 @@ function CopyMenu({ entry }: { entry: NetworkEntry }) {
         <PopoverClose
           disabled={none}
           onClick={() => copyText(formatEntryForAgent(entry, parts))}
-          className="inline-flex h-7 w-full items-center justify-center gap-1.5 rounded-md bg-inverse font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:opacity-40"
+          className="inline-flex h-7 w-full items-center justify-center gap-1.5 rounded-md bg-inverse font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-none disabled:opacity-40"
         >
           <CopyIcon className="size-3.5" aria-hidden="true" />
           Copy
@@ -305,13 +304,13 @@ function ReplayButton({ entry }: { entry: NetworkEntry }) {
           This sends the request again and may change data on the server.
         </AlertDialogDescription>
         <div className="mt-4 flex justify-end gap-2">
-          <AlertDialogClose className="inline-flex h-7 items-center rounded-md border border-line-strong px-3 font-medium hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus">
+          <AlertDialogClose className="inline-flex h-7 items-center rounded-md border border-line-strong px-3 font-medium hover:bg-hover focus-visible:outline-none">
             Cancel
           </AlertDialogClose>
           <AlertDialogClose
             value="confirm"
             onClick={() => replayEntry(entry)}
-            className="inline-flex h-7 items-center rounded-md bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-7 items-center rounded-md bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-none"
           >
             Replay
           </AlertDialogClose>
@@ -323,53 +322,58 @@ function ReplayButton({ entry }: { entry: NetworkEntry }) {
 
 function EntryDetail({ entry }: { entry: NetworkEntry }) {
   const name = `${entry.method} ${displayPath(entry.url)}`;
+  const reason = entry.status ? statusReason(entry.status) : undefined;
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-start gap-2 border-b border-line px-3 py-2">
-        <p className="min-w-0 flex-1 font-mono text-[11px] break-all">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="border-b border-line px-3 py-2">
+        <div className="flex items-center gap-2">
+          <span
+            className={`min-w-[3ch] text-xl font-semibold tabular-nums ${statusClass(entry)}`}
+          >
+            {statusLabel(entry)}
+          </span>
+          <span className="min-w-0 flex-1 truncate text-fg-secondary">
+            {reason ? `${reason} · ` : ""}
+            {entry.duration != null ? `${formatDuration(entry.duration)} · ` : ""}
+            {new Date(entry.startedAt).toLocaleTimeString()}
+          </span>
+          <ReplayButton entry={entry} />
+          <CopyMenu entry={entry} />
+        </div>
+        <p className="mt-1 max-h-12 scrollbar-slim overflow-auto font-mono text-[11px] break-all">
           <span className={`font-semibold ${METHOD_CLASS[entry.method] ?? ""}`}>
             {entry.method}
           </span>{" "}
           {entry.url}
-          <span className="block text-fg-tertiary">
-            <span className={statusClass(entry)}>
-              {statusLabel(entry)}
-              {entry.status ? ` ${statusReason(entry.status) ?? ""}`.trimEnd() : ""}
-            </span>
-            {entry.duration != null ? ` · ${formatDuration(entry.duration)}` : ""}
-            {` · ${new Date(entry.startedAt).toLocaleTimeString()}`}
-          </span>
         </p>
-        <ReplayButton entry={entry} />
-        <CopyMenu entry={entry} />
       </div>
       <Tabs defaultValue="response" className="flex min-h-0 flex-1 flex-col">
         <TabsList
           aria-label="Request details"
           className="flex gap-1 border-b border-line px-2 py-1.5"
         >
-          <TabsTab value="request" className={tabClass}>
-            Request
-          </TabsTab>
           <TabsTab value="response" className={tabClass}>
             Response
+          </TabsTab>
+          <TabsTab value="request" className={tabClass}>
+            Request
           </TabsTab>
           <TabsTab value="headers" className={tabClass}>
             Headers
           </TabsTab>
         </TabsList>
-        <TabsPanel value="request" className="min-h-0 flex-1 scrollbar-slim scroll-fade overflow-auto p-3">
+        <TabsPanel value="request" className="min-h-0 flex-1 scrollbar-slim scroll-fade overflow-auto p-3 [scrollbar-gutter:stable]">
           <Body value={entry.requestBody} title={`Request body · ${name}`} />
         </TabsPanel>
         <TabsPanel
           value="response"
-          className="min-h-0 flex-1 scrollbar-slim scroll-fade overflow-auto p-3"
+          className="min-h-0 flex-1 scrollbar-slim scroll-fade overflow-auto p-3 [scrollbar-gutter:stable]"
         >
           <Body value={entry.responseBody} title={`Response body · ${name}`} />
         </TabsPanel>
         <TabsPanel
           value="headers"
-          className="min-h-0 flex-1 space-y-3 scrollbar-slim scroll-fade overflow-auto p-3"
+          className="min-h-0 flex-1 space-y-3 scrollbar-slim scroll-fade overflow-auto p-3 [scrollbar-gutter:stable]"
         >
           <h3 className="font-medium text-fg-secondary">Request</h3>
           <HeaderList headers={entry.requestHeaders} />
@@ -381,50 +385,16 @@ function EntryDetail({ entry }: { entry: NetworkEntry }) {
   );
 }
 
-const ROW_GRID =
-  "grid grid-cols-[3.25rem_minmax(0,1fr)_2.25rem_3.25rem_minmax(0,1.4fr)] items-center gap-2";
-
-function barClass(entry: NetworkEntry) {
-  if (entry.status === null) return "bg-accent/60 animate-pulse";
-  if (entry.status === 0 || entry.status >= 400) return "bg-danger";
-  if (entry.status >= 300) return "bg-warning";
-  return "bg-success";
-}
-
-type Timeline = { start: number; span: number };
-
-function buildTimeline(entries: NetworkEntry[], now: number): Timeline {
-  if (entries.length === 0) return { start: 0, span: 1 };
-  let start = Infinity;
-  let end = -Infinity;
-  for (const e of entries) {
-    start = Math.min(start, e.startedAt);
-    end = Math.max(end, e.startedAt + (e.duration ?? now - e.startedAt));
-  }
-  return { start, span: Math.max(end - start, 1) };
-}
-
-// Bars are placed with CSS variables: each row knows its own start and
-// duration, the list knows the span and the clock. A new request or a tick of
-// a pending one then changes the list's style, not every row.
-const barStyle = {
-  left: "calc(var(--start) / var(--span) * 100%)",
-  width: "max(1.5%, calc(var(--dur) / var(--span) * 100%))",
-};
-
 const NetworkRow = memo(function NetworkRow({
   entry,
-  origin,
 }: {
   entry: NetworkEntry;
-  origin: number;
 }) {
-  const pending = entry.duration == null;
   return (
     <ListboxItem
       value={String(entry.id)}
       label={`${entry.method} ${displayPath(entry.url)}`}
-      className={`${ROW_GRID} min-h-6 cursor-default rounded-md px-2 py-1 font-mono text-[11px] text-fg data-highlighted:bg-hover-subtle data-selected:bg-accent/15`}
+      className="grid cursor-default grid-cols-[3rem_minmax(0,1fr)_2rem] items-center gap-x-2 rounded-md px-2 py-1.5 font-mono text-[11px] text-fg data-highlighted:bg-hover-subtle data-selected:bg-selected data-selected:ring-1 data-selected:ring-accent data-selected:ring-inset"
     >
       <span
         className={`font-semibold ${METHOD_CLASS[entry.method] ?? "text-fg"}`}
@@ -435,26 +405,9 @@ const NetworkRow = memo(function NetworkRow({
       <span className={`text-end tabular-nums ${statusClass(entry)}`}>
         {statusLabel(entry)}
       </span>
-      <span className="text-end text-fg tabular-nums">
-        {entry.duration == null ? "" : formatDuration(entry.duration)}
+      <span className="col-start-2 text-fg-tertiary tabular-nums">
+        {entry.duration == null ? "pending" : formatDuration(entry.duration)}
       </span>
-      <div
-        aria-hidden="true"
-        className="relative h-4 overflow-hidden rounded-sm bg-hover-subtle"
-        style={
-          {
-            "--start": entry.startedAt - origin,
-            "--dur": pending
-              ? `calc(var(--now) - ${entry.startedAt - origin})`
-              : entry.duration,
-          } as React.CSSProperties
-        }
-      >
-        <div
-          className={`absolute inset-y-0.5 rounded-sm ${barClass(entry)}`}
-          style={barStyle}
-        />
-      </div>
     </ListboxItem>
   );
 });
@@ -464,75 +417,35 @@ function NetworkList({
   total,
   selectedId,
   onSelect,
-  selectedOpen,
 }: {
   visible: NetworkEntry[];
   total: number;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  selectedOpen: boolean;
 }) {
-  // Only the open panel ticks, and only while a request is still in flight.
-  const hasPending = visible.some((e) => e.status === null);
-  const [now, setNow] = useState(0);
-  useEffect(() => {
-    if (!hasPending) return;
-    const tick = () => setNow(Date.now());
-    tick();
-    const id = window.setInterval(tick, 100);
-    return () => window.clearInterval(id);
-  }, [hasPending]);
-  const timeline = buildTimeline(visible, now);
-
   return (
-    <>
-      <div
-        className={`${ROW_GRID} border-b border-line px-3 py-1.5 text-[10px] tracking-wide text-fg-tertiary uppercase`}
-      >
-        <span>Method</span>
-        <span>Path</span>
-        <span className="text-end">Status</span>
-        <span className="text-end">Time</span>
-        <span className="flex justify-between normal-case tabular-nums">
-          <span>0</span>
-          <span>{Math.round(timeline.span)}ms</span>
-        </span>
-      </div>
-      <div
-        className={`min-h-0 scrollbar-slim scroll-fade overflow-auto ${selectedOpen ? "max-h-[40%] shrink-0 border-b border-line" : "flex-1"}`}
-      >
-        {visible.length === 0 ? (
-          <p className="p-3 text-fg-tertiary">
-            {total === 0
-              ? "No requests yet. API calls show up here as they happen."
-              : "No requests match the filter."}
-          </p>
-        ) : (
-          <Listbox
-            aria-label="Requests"
-            value={selectedId}
-            onValueChange={(value) =>
-              onSelect(typeof value === "string" ? value : null)
-            }
-            className="p-1 outline-none"
-            style={
-              {
-                "--span": timeline.span,
-                "--now": now - timeline.start,
-              } as React.CSSProperties
-            }
-          >
-            {visible.map((entry) => (
-              <NetworkRow
-                key={entry.id}
-                entry={entry}
-                origin={timeline.start}
-              />
-            ))}
-          </Listbox>
-        )}
-      </div>
-    </>
+    <div className="min-h-0 flex-1 scrollbar-slim overflow-auto [scrollbar-gutter:stable]">
+      {visible.length === 0 ? (
+        <p className="p-3 text-fg-tertiary">
+          {total === 0
+            ? "No requests yet. API calls show up here as they happen."
+            : "No requests match the filter."}
+        </p>
+      ) : (
+        <Listbox
+          aria-label="Requests"
+          value={selectedId}
+          onValueChange={(value) =>
+            onSelect(typeof value === "string" ? value : null)
+          }
+          className="p-1 outline-none"
+        >
+          {visible.map((entry) => (
+            <NetworkRow key={entry.id} entry={entry} />
+          ))}
+        </Listbox>
+      )}
+    </div>
   );
 }
 
@@ -568,76 +481,96 @@ export function NetworkPanel() {
     );
   }, [entries, query, errorsOnly, methods]);
 
-  const selected = selectedId
-    ? (entries.find((e) => String(e.id) === selectedId) ?? null)
-    : null;
+  // The detail follows the newest request until a person touches the list or
+  // the detail, so new traffic never swaps out what they are reading.
+  const selected =
+    visible.find((e) => String(e.id) === selectedId) ?? visible[0] ?? null;
+  const shownId = selected ? String(selected.id) : null;
+  const pin = () => setSelectedId(shownId);
   const failed = entries.reduce((n, e) => (isFailed(e) ? n + 1 : n), 0);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-line px-3 py-2">
-        <span className="text-fg tabular-nums">
-          {visible.length === entries.length
-            ? `${entries.length} ${entries.length === 1 ? "request" : "requests"}`
-            : `${visible.length} / ${entries.length} ${entries.length === 1 ? "request" : "requests"}`}
-        </span>
-        <Input
-          aria-label="Filter requests"
-          placeholder="Search URL, headers or bodies"
-          value={query}
-          onValueChange={(value) => setQuery(value)}
-          className="ms-auto h-7 w-56 min-w-0 rounded-md border border-line bg-hover-subtle px-2 text-xs text-fg placeholder:text-fg-disabled focus-visible:outline-2 focus-visible:outline-focus"
-        />
-        <Button
-          aria-label="Clear requests"
-          className={iconButtonClass}
-          onClick={() => {
-            clearNetworkLog();
-            setSelectedId(null);
-          }}
-        >
-          <TrashIcon className="size-3.5" aria-hidden="true" />
-        </Button>
-      </div>
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-line px-3 py-1.5">
-        <Toggle
-          aria-label="Errors only"
-          pressed={errorsOnly}
-          onPressedChange={setErrorsOnly}
-          className={chipClass}
-        >
-          Errors
-          <span className="tabular-nums">{failed}</span>
-        </Toggle>
-        <ToggleGroup
-          aria-label="Filter by method"
-          multiple
-          value={methods}
-          onValueChange={setMethods}
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          {FILTER_METHODS.map((method) => (
-            <Toggle key={method} value={method} className={chipClass}>
-              {method}
-            </Toggle>
-          ))}
-        </ToggleGroup>
-        <div className="ms-auto">
-          <PreserveToggle
-            subscribe={subscribeNetworkLog}
-            get={getNetworkPreserve}
-            set={setNetworkPreserve}
+    <div className="@container flex min-h-0 flex-1 flex-col">
+      <div
+        className="flex min-h-0 flex-1 @max-[420px]:flex-col"
+        onPointerDownCapture={pin}
+        onFocusCapture={pin}
+      >
+        <div className="flex min-h-0 w-[42%] min-w-48 flex-col border-e border-line @max-[420px]:h-1/2 @max-[420px]:w-full @max-[420px]:border-e-0 @max-[420px]:border-b">
+          <div className="flex flex-col gap-1.5 border-b border-line p-2">
+            <div className="flex items-center gap-1.5">
+              <Input
+                aria-label="Filter requests"
+                enterKeyHint="search"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="Search URL, headers or bodies"
+                value={query}
+                onValueChange={(value) => setQuery(value)}
+                className="h-7 min-w-0 flex-1 rounded-md border border-line bg-hover-subtle px-2 text-xs text-fg placeholder:text-fg-disabled focus-visible:outline-2 focus-visible:outline-focus"
+              />
+              <Button
+                aria-label="Clear requests"
+                className={iconButtonClass}
+                onClick={() => {
+                  clearNetworkLog();
+                  setSelectedId(null);
+                }}
+              >
+                <TrashIcon className="size-3.5" aria-hidden="true" />
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              <Toggle
+                aria-label="Errors only"
+                pressed={errorsOnly}
+                onPressedChange={setErrorsOnly}
+                className={chipClass}
+              >
+                Errors
+                <span className="min-w-[3ch] tabular-nums">{failed}</span>
+              </Toggle>
+              <ToggleGroup
+                aria-label="Filter by method"
+                multiple
+                value={methods}
+                onValueChange={setMethods}
+                className="flex flex-wrap items-center gap-1"
+              >
+                {FILTER_METHODS.map((method) => (
+                  <Toggle key={method} value={method} className={chipClass}>
+                    {method}
+                  </Toggle>
+                ))}
+              </ToggleGroup>
+            </div>
+          </div>
+          <NetworkList
+            visible={visible}
+            total={entries.length}
+            selectedId={shownId}
+            onSelect={setSelectedId}
           />
+          <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-1">
+            <span className="text-fg tabular-nums">
+              {visible.length === entries.length
+                ? `${entries.length} ${entries.length === 1 ? "request" : "requests"}`
+                : `${visible.length} / ${entries.length} ${entries.length === 1 ? "request" : "requests"}`}
+            </span>
+            <PreserveToggle
+              subscribe={subscribeNetworkLog}
+              get={getNetworkPreserve}
+              set={setNetworkPreserve}
+            />
+          </div>
         </div>
+        {selected ? (
+          <EntryDetail key={selected.id} entry={selected} />
+        ) : (
+          <p className="m-auto p-3 text-fg-tertiary">Nothing to inspect yet.</p>
+        )}
       </div>
-      <NetworkList
-        visible={visible}
-        total={entries.length}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        selectedOpen={selected !== null}
-      />
-      {selected ? <EntryDetail key={selected.id} entry={selected} /> : null}
     </div>
   );
 }

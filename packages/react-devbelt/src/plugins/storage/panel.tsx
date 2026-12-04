@@ -45,7 +45,7 @@ function preview(value: string): string {
 }
 
 const tabClass =
-  "rounded-md px-2.5 py-1 text-fg-secondary hover:text-fg data-selected:bg-hover data-selected:text-fg focus-visible:outline-2 focus-visible:outline-focus";
+"rounded-md px-2.5 py-1 text-fg-secondary hover:text-fg data-selected:bg-hover data-selected:text-fg focus-visible:outline-none";
 
 function formatStorageValue(value: string): string {
   try {
@@ -76,12 +76,14 @@ function EntryDetail({
       aria-label={`Details for ${entry.key}`}
       className="mt-3 border-t border-line pt-3"
     >
-      <div className="mb-1 flex items-center gap-2">
-        <h3 className="font-semibold text-fg">{entry.key}</h3>
+      <div className="mb-1 flex items-start gap-2">
+        <h3 className="min-w-0 py-1 font-semibold break-all text-fg">
+          {entry.key}
+        </h3>
         {!hidden && full.length > DETAIL_CHARS ? (
           <Button
             aria-label={expanded ? "Collapse value" : "Expand value"}
-            className={`${textButtonClass} text-fg-secondary`}
+            className={`${textButtonClass} shrink-0 text-fg-secondary`}
             onClick={() => setExpanded((current) => !current)}
           >
             {expanded ? "Collapse" : "Expand"}
@@ -197,7 +199,7 @@ export function StoragePanel({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="@container flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-line px-3 py-2">
         <p className="min-w-0 flex-1 text-fg-secondary">{HTTP_ONLY_NOTE}</p>
       </div>
@@ -227,10 +229,15 @@ export function StoragePanel({
           </TabsList>
           <TabsPanel
             value={store}
-            className="min-h-0 flex-1 scrollbar-slim scroll-fade overflow-auto p-3"
+            className="min-h-0 flex-1 scrollbar-slim scroll-fade overflow-auto p-3 [scrollbar-gutter:stable]"
           >
             {(() => {
-              const all = entries.filter((e) => e.store === store);
+              // The browser lists keys in no useful order.
+              const all = entries
+                .filter((e) => e.store === store)
+                .sort((a, b) =>
+                  a.key.localeCompare(b.key, undefined, { numeric: true }),
+                );
               const needle = query.trim().toLowerCase();
               const list = needle
                 ? all.filter((e) => e.key.toLowerCase().includes(needle))
@@ -242,16 +249,20 @@ export function StoragePanel({
                   ) : null}
                   <Input
                     aria-label="Filter entries"
+                    enterKeyHint="search"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
                     placeholder="Filter by key"
                     value={query}
                     onChange={(ev) => setQuery(ev.target.value)}
                     className="mb-2 h-7 w-full min-w-0 rounded-md border border-line bg-hover-subtle px-2 text-xs text-fg placeholder:text-fg-disabled focus-visible:outline-2 focus-visible:outline-focus"
                   />
-                  <div className="mb-1 flex items-center gap-2">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold text-fg">
                       {TITLE[store]}{" "}
                       <span className="tabular-nums text-fg-tertiary">
-                        {list.length}
+                        {list.length.toLocaleString()}
                       </span>
                     </h3>
                     {all.length > 0 && confirming === store ? (
@@ -298,6 +309,9 @@ export function StoragePanel({
                     <div className="mb-2 flex flex-wrap items-center gap-2">
                       <Input
                         aria-label="New key"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         placeholder="Key"
                         value={newKey}
                         onChange={(ev) => setNewKey(ev.target.value)}
@@ -306,6 +320,9 @@ export function StoragePanel({
                       />
                       <Input
                         aria-label="New value"
+                        autoCapitalize="none"
+                        autoCorrect="off"
+                        spellCheck={false}
                         placeholder="Value"
                         value={newValue}
                         onChange={(ev) => setNewValue(ev.target.value)}
@@ -346,7 +363,7 @@ export function StoragePanel({
                     <p className="text-fg-tertiary">No matches.</p>
                   ) : (
                     <>
-                      <dl className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 font-mono text-[11px]">
+                      <dl className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)_auto_auto] gap-x-3 gap-y-1 font-mono text-[11px] @max-[420px]:block">
                         {list.slice(0, ROW_CAP).map((e) => {
                           const hidden = isRedacted(e.key, pattern);
                           const isRevealed =
@@ -361,8 +378,12 @@ export function StoragePanel({
                               setEditing(null);
                             });
                           return (
-                            <div key={e.key} className="contents">
-                              <dt className="min-w-0">
+                            <div
+                              key={e.key}
+                              // too narrow for four columns: the value takes its own line
+                              className="contents @max-[420px]:grid @max-[420px]:grid-cols-[minmax(0,1fr)_auto_auto] @max-[420px]:gap-x-3 @max-[420px]:border-b @max-[420px]:border-line @max-[420px]:py-1"
+                            >
+                              <dt className="min-w-0 pt-0.5">
                                 <Button
                                   aria-pressed={
                                     selected?.store === e.store &&
@@ -381,10 +402,13 @@ export function StoragePanel({
                                   <MiddleTruncate text={e.key} />
                                 </Button>
                               </dt>
-                              <dd className="m-0 break-all text-fg-secondary">
+                              <dd className="m-0 py-1.5 leading-4 break-all text-fg-secondary @max-[420px]:order-last @max-[420px]:col-span-full @max-[420px]:px-1.5 @max-[420px]:py-0.5">
                                 {isEditing ? (
                                   <Input
                                     aria-label={`Value for ${e.key}`}
+                                    autoCapitalize="none"
+                                    autoCorrect="off"
+                                    spellCheck={false}
                                     placeholder={
                                       isRedacted(e.key, pattern)
                                         ? "New value (current is hidden)"
@@ -409,10 +433,10 @@ export function StoragePanel({
                                   preview(e.value)
                                 )}
                               </dd>
-                              <dd className="m-0 tabular-nums text-fg-tertiary">
-                                {e.size}
+                              <dd className="m-0 py-1.5 text-end leading-4 tabular-nums text-fg-tertiary">
+                                {e.size.toLocaleString()}
                               </dd>
-                              <dd className="m-0 flex gap-1">
+                              <dd className="m-0 flex items-start gap-1">
                                 {isEditing ? (
                                   <>
                                     <Button
@@ -505,7 +529,7 @@ export function StoragePanel({
                       </dl>
                       {list.length > ROW_CAP ? (
                         <p className="text-fg-tertiary">
-                          Showing {ROW_CAP} of {list.length} entries. Search to
+                          Showing {ROW_CAP} of {list.length.toLocaleString()} entries. Search to
                           narrow them down.
                         </p>
                       ) : null}

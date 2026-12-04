@@ -154,7 +154,7 @@ export function FloatingWindow({
           // never wider or taller than the screen, whatever the plugin asks for: on a phone the
           // plugin's minimum would otherwise push the window off the edge
           minWidth: `min(${minWidth}px, calc(100vw - 1rem))`,
-          minHeight: `min(${minHeight}px, calc(100vh - 1rem))`,
+          minHeight: `min(${minHeight}px, calc(100dvh - 1rem))`,
           zIndex: BASE_Z + stack,
         } as React.CSSProperties
       }
@@ -173,7 +173,7 @@ export function FloatingWindow({
             data-drag-handle=""
             title="Drag the header to move · Alt+arrows nudge · add Ctrl to resize"
             onKeyDown={onKeyDown}
-            className="block w-full cursor-grab truncate rounded-md px-1 py-0.5 text-start focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
+            className="block w-full cursor-grab truncate rounded-md px-1 py-0.5 text-start focus-visible:outline-none active:cursor-grabbing"
           >
             {title}
           </Button>
@@ -191,7 +191,8 @@ export function FloatingWindow({
       <div
         aria-hidden="true"
         onPointerDown={startResize("e")}
-        className="group absolute inset-y-0 right-0 w-3 cursor-ew-resize touch-none"
+        // a phone-width window has no width to give, and the strip would swallow scrolls
+        className="group absolute inset-y-0 right-0 w-3 cursor-ew-resize touch-none max-sm:hidden"
       >
         <span className="pointer-events-none absolute inset-y-3 right-0 w-[3px] rounded-full bg-accent opacity-0 transition-opacity duration-75 group-hover:opacity-100 group-active:opacity-100" />
       </div>

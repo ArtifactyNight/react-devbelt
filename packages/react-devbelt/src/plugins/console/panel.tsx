@@ -17,6 +17,7 @@ import {
   type ConsoleEntry,
   type ConsoleLevel,
 } from "./log";
+import { AskAiMenu, AskAiStatus } from "./ask-ai-menu";
 import { PreserveToggle } from "../../ui/primitives/preserve-toggle";
 import { chipClass, iconButtonClass } from "../../ui/primitives/styles";
 
@@ -96,16 +97,17 @@ export function ConsolePanel() {
           className="flex items-center gap-1.5"
         >
           <Toggle value="all" className={chipClass}>
-            All <span className="tabular-nums">{entries.length}</span>
+            All <span className="min-w-[3ch] tabular-nums">{entries.length}</span>
           </Toggle>
           <Toggle value="error" className={chipClass}>
-            Errors <span className="tabular-nums">{errors}</span>
+            Errors <span className="min-w-[3ch] tabular-nums">{errors}</span>
           </Toggle>
           <Toggle value="warn" className={chipClass}>
-            Warnings <span className="tabular-nums">{warnings}</span>
+            Warnings <span className="min-w-[3ch] tabular-nums">{warnings}</span>
           </Toggle>
         </ToggleGroup>
-        <div className="ms-auto">
+        <div className="ms-auto flex items-center gap-2">
+          <AskAiStatus />
           <PreserveToggle
             subscribe={subscribeConsoleLog}
             get={getConsolePreserve}
@@ -123,6 +125,7 @@ export function ConsolePanel() {
         >
           <CopyIcon className="size-3.5" aria-hidden="true" />
         </Button>
+        <AskAiMenu label="Fix listed messages with AI" entries={visible} />
         <Button
           aria-label="Clear console"
           className={iconButtonClass}
@@ -135,7 +138,7 @@ export function ConsolePanel() {
         </Button>
       </div>
       <div
-        className={`min-h-0 scrollbar-slim scroll-fade overflow-auto ${selected ? "max-h-[40%] shrink-0 border-b border-line" : "flex-1"}`}
+        className={`min-h-0 scrollbar-slim scroll-fade overflow-auto [scrollbar-gutter:stable] ${selected ? "max-h-[40%] shrink-0 border-b border-line" : "flex-1"}`}
       >
         {visible.length === 0 ? (
           <p className="p-3 text-fg-tertiary">
@@ -179,6 +182,7 @@ function EntryDetail({ entry }: { entry: ConsoleEntry }) {
         >
           <CopyIcon className="size-3.5" aria-hidden="true" />
         </Button>
+        <AskAiMenu label="Fix message with AI" entries={[entry]} />
       </div>
       <pre
         className={`font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap ${LEVEL_CLASS[entry.level]}`}
@@ -189,6 +193,14 @@ function EntryDetail({ entry }: { entry: ConsoleEntry }) {
         <pre className="mt-3 font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap text-fg-secondary">
           {entry.stack}
         </pre>
+      ) : null}
+      {entry.ownerStack ? (
+        <>
+          <h3 className="mt-3 mb-1 font-semibold">React owner stack</h3>
+          <pre className="font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap text-fg-secondary">
+            {entry.ownerStack}
+          </pre>
+        </>
       ) : null}
     </div>
   );

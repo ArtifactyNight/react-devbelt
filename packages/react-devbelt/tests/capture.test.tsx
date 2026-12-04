@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
@@ -127,7 +127,8 @@ test("More tools saves a screenshot, and a full-page one covers the whole page",
   const user = userEvent.setup();
   renderToolbar();
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitem", { name: "Save full-page screenshot" }));
+  await user.click(screen.getByRole("tab", { name: "Screenshot & recording" }));
+  await user.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Save full-page screenshot" }));
 
   expect(await screen.findByText("Screenshot saved")).toBeTruthy();
   expect(downloads[0].name).toMatch(/^devbelt-full-page-page-\d{8}-\d{6}\.png$/);
@@ -215,7 +216,8 @@ test("More tools starts the region picker too", async () => {
   const user = userEvent.setup();
   renderToolbar();
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitem", { name: "Screenshot a region" }));
+  await user.click(screen.getByRole("tab", { name: "Screenshot & recording" }));
+  await user.click(within(screen.getByRole("tabpanel")).getByRole("button", { name: "Screenshot a region" }));
   expect(overlay()).not.toBeNull();
 });
 
@@ -234,7 +236,7 @@ test("a screenshot that cannot be made says so", async () => {
 // what the toolbar looked like at the moment the recorder took its first frame
 const recorderStarts: (string | undefined)[] = [];
 const toolbarDisplay = () =>
-  (document.querySelector('[data-dock="toolbar"]')?.parentElement?.parentElement as
+  (document.querySelector('[data-dock="toolbar"]')?.parentElement as
     | HTMLElement
     | null
     | undefined)?.style.display;
@@ -391,7 +393,8 @@ test("More tools has a saved choice to hide the toolbar while recording, which w
     <ToolbarImpl plugins={[capture({ hideWhileRecording: true })]} isolation="none" />,
   );
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  const hide = screen.getByRole("menuitemcheckbox", { name: "Hide toolbar while recording" });
+  await user.click(screen.getByRole("tab", { name: "Screenshot & recording" }));
+  const hide = screen.getByRole("switch", { name: "Hide toolbar while recording" });
   expect(hide.getAttribute("aria-checked")).toBe("true");
 
   await user.click(hide);
@@ -404,6 +407,7 @@ test("More tools has a saved choice to hide the toolbar while recording, which w
 
   // put the module's saved choice back for the tests that follow
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "Hide toolbar while recording" }));
+  await user.click(screen.getByRole("tab", { name: "Screenshot & recording" }));
+  await user.click(screen.getByRole("switch", { name: "Hide toolbar while recording" }));
   expect(window.localStorage.getItem("devbelt:capture-hide")).toBe("1");
 });

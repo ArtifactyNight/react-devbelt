@@ -7,9 +7,10 @@ import { text } from "../../core/agent-tools";
 import { formatDebugBundle } from "../../core/debug-bundle";
 import { definePlugin, type ToolbarApi } from "../../plugin-api";
 import { useToolbar } from "../../ui/toolbar/context";
-import { menuIconClass, menuItemClass, menuLabelClass } from "../../ui/toolbar/more-menu";
+import { menuIconClass, menuItemClass, menuLabelClass } from "../../ui/toolbar/menu-styles";
 import { MorphText } from "../../ui/primitives/morph-text";
 import { AiToolIcon, createFlash, handOff } from "../ai-handoff";
+import { SettingsAction, SettingsGroup } from "../../ui/settings/parts";
 
 const flash = createFlash();
 
@@ -49,6 +50,25 @@ function BundleMenuSection() {
   );
 }
 
+function BundleSettings() {
+  const api = useToolbar();
+  return (
+    <SettingsGroup title="Open debug bundle in">
+      {api.aiTools.map((tool) => (
+        <SettingsAction
+          key={tool.id}
+          label={tool.label}
+          icon={<AiToolIcon id={tool.id} className={menuIconClass} />}
+          onClick={() => {
+            api.closeSettings();
+            void handOff(tool, bundleText(api)).then(({ line }) => flash.show(line));
+          }}
+        />
+      ))}
+    </SettingsGroup>
+  );
+}
+
 /** What the last "open in" did, at the end of the toolbar for a few seconds. */
 function BundleStatus() {
   const line = flash.use();
@@ -78,6 +98,7 @@ export function bundle() {
       }
     },
     MenuSection: BundleMenuSection,
+    settings: { Component: BundleSettings, keywords: ["debug bundle", "ai", "cursor", "claude", "codex"] },
     Status: BundleStatus,
     agentTools: [
       {

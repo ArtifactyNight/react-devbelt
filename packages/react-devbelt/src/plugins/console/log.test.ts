@@ -4,6 +4,7 @@ import { beforeAll, beforeEach, expect, test, vi } from "vitest";
 
 import {
   clearConsoleLog,
+  filterConsoleEntries,
   formatConsoleArgs,
   formatConsoleForAgent,
   getConsoleEntries,
@@ -101,4 +102,39 @@ test("a repeated message shows its count in the heading", () => {
   expect(formatConsoleForAgent(getConsoleEntries())).toMatch(
     /^## console\.warn \(×2\)/,
   );
+});
+
+test("secrets are Redacted before they reach the log", () => {
+  console.error("GET /me?access_token=abc123 failed", { password: "hunter2" });
+  const [entry] = getConsoleEntries();
+  expect(entry.message).not.toContain("abc123");
+  expect(entry.message).not.toContain("hunter2");
+});
+
+test("keeps the React owner stack when one is available", () => {
+  installConsoleLog({ ownerStack: () => "\n    at Cart" });
+  console.error("inside Cart");
+  installConsoleLog({ ownerStack: () => null });
+  console.error("outside React");
+
+  const [outside, inside] = getConsoleEntries();
+  expect(inside.ownerStack).toBe("    at Cart");
+  expect(formatConsoleForAgent([inside])).toContain("### React owner stack");
+  expect(outside.ownerStack).toBeNull();
+});
+
+test("filters by id, level, text and time", () => {
+  console.error("Payment failed");
+  console.warn("Slow image");
+  const entries = getConsoleEntries();
+  const [warn, error] = entries;
+  expect(filterConsoleEntries(entries, { search: "PAYMENT" })).toEqual([error]);
+  expect(filterConsoleEntries(entries, { id: warn.id })).toEqual([warn]);
+  expect(filterConsoleEntries(entries, { level: "error" })).toEqual([error]);
+  expect(
+    filterConsoleEntries(entries, {
+      since: new Date(warn.at + 1).toISOString(),
+    }),
+  ).toEqual([]);
+  expect(filterConsoleEntries(entries, { since: "not a date" })).toHaveLength(2);
 });

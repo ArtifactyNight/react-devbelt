@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { motion } from "motion/react";
 import { registerShortcut } from "@ui-sdk/core/shortcuts";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
@@ -40,21 +40,20 @@ import {
   menuItemClass,
   menuLabelClass,
   menuIconClass,
-} from "../../ui/toolbar/more-menu";
+} from "../../ui/toolbar/menu-styles";
 import { spring } from "../../ui/vendor/fluid-functionalism/springs";
 import { kbdClass, toolbarItemClass, tooltipClass } from "../../ui/primitives/styles";
+import { DeviceFrame, fitScale, useWindowArea } from "./device-frame";
 import {
-  frameLoaded,
   getFrameWindow,
   getViewportState,
   listenForViewportSelection,
   presetOf,
   selectViewport,
-  setFrame,
   useViewportState,
 } from "./store";
-
-const FRAME_PADDING = { x: 32, top: 24, bottom: 88 };
+import { usePopupSide, useVerticalDock } from "../../ui/toolbar/dock-edge";
+import { SettingsChoices } from "../../ui/settings/parts";
 
 // Shortcuts are registered in every frame and routed to the top window, so
 // 1–6 still work while focus is inside the viewport iframe.
@@ -65,31 +64,12 @@ function registerShortcuts() {
   return () => offs.forEach((off) => off());
 }
 
-/** How far the frame is scaled down to fit the window. */
-function useFrameScale(width?: number, height?: number) {
-  const [area, setArea] = useState(() => ({
-    w: window.innerWidth,
-    h: window.innerHeight,
-  }));
-  useEffect(() => {
-    const update = () =>
-      setArea({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-  }, []);
-  return width && height
-    ? Math.min(
-        1,
-        (area.w - FRAME_PADDING.x) / width,
-        (area.h - FRAME_PADDING.top - FRAME_PADDING.bottom) / height,
-      )
-    : 1;
-}
-
 function ViewportItem() {
   const state = useViewportState();
   const preset = presetOf(state);
   const activeId = preset?.id ?? "full";
+  const side = usePopupSide();
+  const vertical = useVerticalDock();
 
   return (
     <div className="relative flex items-center">
@@ -97,10 +77,11 @@ function ViewportItem() {
         aria-label="Viewport"
         value={[activeId]}
         deselectable={false}
+        orientation={vertical ? "vertical" : "horizontal"}
         onValueChange={([value]) => {
           if (value) selectViewport(value);
         }}
-        className="flex items-center gap-0.5"
+        className={`flex items-center gap-0.5 ${vertical ? "flex-col" : ""}`}
       >
         {VIEWPORTS.map((v) => (
           <Tooltip key={v.id} shortcut={v.keys}>
@@ -118,10 +99,10 @@ function ViewportItem() {
                 />
               ) : null}
               {/* a phone has no room for six labels: icons only below the sm breakpoint */}
-              <ViewportGlyph id={v.id} className="size-4 sm:hidden" />
-              <span className="max-sm:hidden">{v.label}</span>
+              <ViewportGlyph id={v.id} className={`size-4 ${vertical ? "" : "sm:hidden"}`} />
+              <span className={vertical ? "sr-only" : "max-sm:hidden"}>{v.label}</span>
             </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={8} className={tooltipClass}>
+            <TooltipContent side={side} sideOffset={8} className={tooltipClass}>
               {v.label}
               {v.width ? (
                 <span className="text-fg-tertiary tabular-nums">
@@ -140,63 +121,38 @@ function ViewportItem() {
 function ViewportOverlay() {
   const state = useViewportState();
   const preset = presetOf(state);
-  const scale = useFrameScale(preset?.width, preset?.height);
-  const { hud, src } = state;
+  const area = useWindowArea();
+  const { selected, src } = state;
+  const device =
+    preset?.width && preset.height && src
+      ? { label: preset.label, width: preset.width, height: preset.height, src }
+      : null;
+
+  // the last framed device, kept while the Frame travels back to the full page
+  const [kept, setKept] = useState(device);
+  if (
+    device &&
+    (device.label !== kept?.label ||
+      device.width !== kept.width ||
+      device.height !== kept.height ||
+      device.src !== kept.src)
+  ) {
+    setKept(device);
+  }
+  const release = useCallback(() => setKept(null), []);
+  const framed = device ?? kept;
 
   return (
     <>
-      {preset?.width && preset.height && src ? (
-        <div
-          className="fixed inset-0 z-[9000] flex items-start justify-center overflow-hidden bg-surface-raised"
-          style={{ paddingTop: FRAME_PADDING.top }}
-        >
-          <div
-            className="overflow-hidden rounded-xl bg-page shadow-2xl ring-1 ring-line-strong"
-            style={{
-              width: preset.width * scale,
-              height: preset.height * scale,
-            }}
-          >
-            <iframe
-              ref={setFrame}
-              onLoad={frameLoaded}
-              title={`${preset.label} viewport`}
-              src={src}
-              className="block border-0 bg-page"
-              style={{
-                width: preset.width,
-                height: preset.height,
-                transform: `scale(${scale})`,
-                transformOrigin: "top left",
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {hud ? (
-        <div
-          key={hud.key}
-          aria-hidden="true"
-          data-devbelt-hud
-          className="pointer-events-none fixed inset-0 z-[10001] grid place-items-center"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={
-              hud.leaving
-                ? { opacity: 0, scale: 0.95 }
-                : { opacity: 1, scale: 1 }
-            }
-            transition={hud.leaving ? spring.slow.exit : spring.slow}
-            className="flex flex-col items-center gap-1 rounded-2xl bg-surface-overlay px-6 py-4 text-fg shadow-2xl ring-1 ring-line backdrop-blur-md"
-          >
-            <span className="text-2xl font-semibold tracking-tight">
-              {hud.label}
-            </span>
-            <span className="text-sm text-fg-secondary tabular-nums">{hud.size}</span>
-          </motion.div>
-        </div>
+      {framed ? (
+        <DeviceFrame
+          device={framed}
+          leaving={!device}
+          area={area}
+          // a Frame restored on page load was not just selected, and does not move
+          fromFull={selected}
+          onLeft={release}
+        />
       ) : null}
     </>
   );
@@ -243,7 +199,9 @@ function ViewportMenuSection() {
 
 function ViewportStatus() {
   const preset = presetOf(useViewportState());
-  const scale = useFrameScale(preset?.width, preset?.height);
+  const area = useWindowArea();
+  const scale =
+    preset?.width && preset.height ? fitScale(area, preset.width, preset.height) : 1;
   return preset?.width ? (
     <span className="px-2 text-fg tabular-nums">
       <MorphText>
@@ -267,6 +225,23 @@ function ViewportChip() {
   );
 }
 
+function ViewportSettings() {
+  const state = useViewportState();
+  return (
+    <SettingsChoices
+      title="Viewport"
+      value={presetOf(state)?.id ?? "full"}
+      onValueChange={selectViewport}
+      options={VIEWPORTS.map((v) => ({
+        value: v.id,
+        label: v.label,
+        icon: <ViewportGlyph id={v.id} className={menuIconClass} />,
+        hint: v.width ? `${v.width}×${v.height}` : undefined,
+      }))}
+    />
+  );
+}
+
 /** The device frame: pick Mobile, iPad, MacBook, PC or a custom size (keys 1–6). */
 export function viewport() {
   return definePlugin({
@@ -286,6 +261,7 @@ export function viewport() {
     Item: ViewportItem,
     Overlay: ViewportOverlay,
     MenuSection: ViewportMenuSection,
+    settings: { Component: ViewportSettings, keywords: ["device", "frame", "responsive", ...VIEWPORTS.map((v) => v.label)] },
     Status: ViewportStatus,
     ChipStatus: ViewportChip,
     debugContext() {

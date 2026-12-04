@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { readJson, writeJson } from "../../core/storage";
 import type { DevBeltPlugin, WindowSize } from "../../plugin-api";
@@ -28,6 +28,8 @@ const MARGIN = 8;
 // how much of a window must stay on screen so it can always be grabbed
 const KEEP_VISIBLE = 96;
 const CASCADE = 28;
+// below Tailwind's `sm`, nobody parks a window half off screen on purpose
+const SMALL_SCREEN = 640;
 
 const DEFAULT_LAYOUT: DevLayout = { pinned: {}, open: [], rects: {} };
 
@@ -72,12 +74,14 @@ export function clampRect(size: WindowSize, rect: Rect): Rect {
     Math.max(rect.height, minHeight),
     window.innerHeight - MARGIN * 2,
   );
+  // On a small screen the whole window stays on it, so Close is never cut off.
+  const small = window.innerWidth < SMALL_SCREEN;
   return {
     width,
     height,
     x: Math.min(
-      Math.max(rect.x, KEEP_VISIBLE - width),
-      window.innerWidth - KEEP_VISIBLE,
+      Math.max(rect.x, small ? MARGIN : KEEP_VISIBLE - width),
+      window.innerWidth - (small ? width + MARGIN : KEEP_VISIBLE),
     ),
     y: Math.min(Math.max(rect.y, 0), window.innerHeight - 40),
   };
@@ -110,6 +114,15 @@ export function useDevLayout(
   const [layout, setLayout] = useState<DevLayout>(() =>
     read(new Set(sizes.keys())),
   );
+
+  // Windows are clamped as they render, so a resize or rotation has to render them.
+  const [, setScreen] = useState("");
+  useEffect(() => {
+    const onResize = () =>
+      setScreen(`${window.innerWidth}x${window.innerHeight}`);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const update = (change: (current: DevLayout) => DevLayout) =>
     setLayout((current) => {

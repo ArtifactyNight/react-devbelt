@@ -17,7 +17,10 @@ export function ToolbarStrip({
   ...props
 }: Omit<ComponentProps<typeof Toolbar>, "children"> & { children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const hover = useFluidHover(ref, { axis: "x", gapClick: false });
+  const hover = useFluidHover(ref, {
+    axis: props.orientation === "vertical" ? "y" : "x",
+    gapClick: false,
+  });
   const { registerItem } = hover;
 
   useEffect(() => {

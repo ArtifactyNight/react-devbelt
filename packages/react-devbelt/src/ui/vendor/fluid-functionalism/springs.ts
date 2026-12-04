@@ -12,7 +12,7 @@
 //
 //   fast      hover, focus, fades, small indicators
 //   moderate  short travel: pills, switch thumbs, the chip
-//   slow      large surfaces: the toolbar, the size HUD
+//   slow      large surfaces: the toolbar
 export const spring = {
   fast: {
     type: "spring" as const,

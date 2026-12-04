@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test } from "vitest";
 
@@ -101,11 +101,11 @@ test("the readout uses the Frame's real width, including a custom size", async (
   // The Frame is scaled to fit the window. The readout stays on the
   // iframe's real width, not that smaller on-screen box.
   const frame = screen.getByTitle("Mobile viewport");
-  expect((frame as HTMLElement).style.width).toBe("390px");
+  await waitFor(() => expect((frame as HTMLElement).style.width).toBe("390px"));
   expect(Number.parseFloat((frame.parentElement as HTMLElement).style.width)).toBeLessThan(390);
 
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitem", { name: "Display" }));
+  await user.click(screen.getByRole("button", { name: "Open Display" }));
   await user.click(screen.getByRole("switch", { name: /Rotate/ }));
   expect(screen.getByText("md · 844px")).toBeTruthy();
   await user.click(screen.getByRole("switch", { name: /Rotate/ }));
@@ -266,7 +266,7 @@ test("unpinning hides the readout and the outline toggle, and the outline stops"
   expect(document.querySelector(OUTLINE_SELECTOR)).toBeTruthy();
 
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "Breakpoint" }));
+  await user.click(screen.getByRole("switch", { name: "Pin Breakpoint" }));
 
   expect(screen.queryByText("md · 812px")).toBeNull();
   expect(screen.queryByRole("button", { name: /outline/i })).toBeNull();

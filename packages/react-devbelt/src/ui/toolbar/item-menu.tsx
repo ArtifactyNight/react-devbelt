@@ -21,7 +21,7 @@ import {
   menuItemClass,
   menuLabelClass,
   menuSeparatorClass,
-} from "./more-menu";
+} from "./menu-styles";
 
 type Props = {
   plugin: DevBeltPlugin;

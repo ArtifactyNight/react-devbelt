@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { createAgent } from "@ui-sdk/react/agent";
@@ -123,8 +123,18 @@ async function fromMenu(
   name: string,
 ) {
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitem", { name }));
+  if (name === "Reset layout") {
+    await user.click(screen.getByRole("tab", { name: "General" }));
+    return user.click(screen.getByRole("button", { name }));
+  }
+  await user.click(screen.getByRole("button", { name: new RegExp(`^(Open|Run) ${name}$`) }));
 }
+
+const pane = async (user: ReturnType<typeof userEvent.setup>, name: string) => {
+  await user.click(screen.getByRole("button", { name: "More tools" }));
+  await user.click(screen.getByRole("tab", { name }));
+};
+const pin = (name: string) => screen.getByRole("switch", { name: `Pin ${name}` });
 
 const pressed = (name: string) =>
   screen.getByRole("button", { name }).getAttribute("aria-pressed");
@@ -139,14 +149,15 @@ test("number keys 1–5 switch the viewport", async () => {
   await user.keyboard("3");
   expect(pressed("iPad")).toBe("true");
   const frame = screen.getByTitle("iPad viewport");
-  expect(frame.style.width).toBe("820px");
+  await waitFor(() => expect(frame.style.width).toBe("820px"));
 
   await user.keyboard("2");
-  expect(screen.getByTitle("Mobile viewport").style.width).toBe("390px");
+  const mobile = screen.getByTitle("Mobile viewport");
+  await waitFor(() => expect(mobile.style.width).toBe("390px"));
 
   await user.keyboard("1");
   expect(pressed("Full")).toBe("true");
-  expect(screen.queryByTitle(/viewport$/)).toBeNull();
+  await waitFor(() => expect(screen.queryByTitle(/viewport$/)).toBeNull());
 });
 
 test("clicking a viewport toggle frames the page and persists", async () => {
@@ -202,7 +213,7 @@ test("an agent can find every toolbar control and switch the viewport", async ()
     "Network requests",
     "Console errors and warnings",
     "More tools",
-    "Move dev tools",
+    "Hide dev tools",
   ]) {
     expect(labels, `${label} is missing from the snapshot`).toContain(label);
   }
@@ -411,19 +422,23 @@ test("display options rotate, size, darken and translate the framed page", async
   render(<DevViewportSwitcher plugins={plugins} />);
 
   await user.keyboard("3");
-  expect(screen.getByTitle("iPad viewport").style.width).toBe("820px");
+  await waitFor(() => expect(screen.getByTitle("iPad viewport").style.width).toBe("820px"));
 
   await fromMenu(user, "Display");
   await user.click(screen.getByRole("switch", { name: /Rotate/ }));
-  expect(screen.getByTitle("iPad viewport").style.width).toBe("1180px");
-  expect(screen.getByTitle("iPad viewport").style.height).toBe("820px");
+  await waitFor(() => {
+    expect(screen.getByTitle("iPad viewport").style.width).toBe("1180px");
+    expect(screen.getByTitle("iPad viewport").style.height).toBe("820px");
+  });
 
   const width = screen.getByRole("textbox", { name: "Custom width" });
   await user.clear(width);
   await user.type(width, "600");
   await user.tab();
   expect(pressed("Custom")).toBe("true");
-  expect(screen.getByTitle("Custom viewport").style.height).toBe("600px");
+  await waitFor(() => {
+    expect(screen.getByTitle("Custom viewport").style.height).toBe("600px");
+  });
 
   await user.click(screen.getByRole("switch", { name: "Dark mode" }));
   expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -446,239 +461,106 @@ test("rotate is unavailable until a device is picked", async () => {
   ).not.toBeNull();
 });
 
-// jsdom lays nothing out. Give the dock parts a real place in the window so
-// the keep-inside-the-window clamp has something to measure.
+// jsdom lays nothing out. Give the dock a real place in the 1024×768 window.
 function placeDock() {
   const original = HTMLElement.prototype.getBoundingClientRect;
   const spy = vi
     .spyOn(HTMLElement.prototype, "getBoundingClientRect")
     .mockImplementation(function (this: HTMLElement) {
-      if (this.dataset.dock === "chip") {
-        return new DOMRect(470, 640, 80, 28);
-      }
-      if (this.dataset.dock === "toolbar") {
-        return new DOMRect(300, 712, 424, 40);
-      }
-      return original.call(this);
+      return this.dataset.dock === "toolbar"
+        ? new DOMRect(300, 712, 424, 40)
+        : original.call(this);
     });
   return () => spy.mockRestore();
 }
 
 // The toolbar renders into its own host on <body>, outside RTL's container.
-function dockOffset(_container?: HTMLElement) {
-  const dock =
-    document.querySelector<HTMLElement>("[data-dock='chip']")?.parentElement;
-  return {
-    x: dock?.style.getPropertyValue("--dock-x"),
-    y: dock?.style.getPropertyValue("--dock-y"),
-  };
+const dock = () => document.querySelector<HTMLElement>("[data-dock='toolbar']")!;
+const saved = () => JSON.parse(window.localStorage.getItem("devbelt:dock") ?? "null");
+
+async function dragChevron(from: [number, number], to: [number, number], release = true) {
+  const user = userEvent.setup();
+  const target = screen.getByRole("button", { name: "Hide dev tools" });
+  await user.pointer([
+    { keys: "[MouseLeft>]", target, coords: { clientX: from[0], clientY: from[1] } },
+    { coords: { clientX: to[0], clientY: to[1] } },
+  ]);
+  // let the pointer rest, so no flick is projected
+  await act(() => new Promise((resolve) => setTimeout(resolve, 120)));
+  if (release) await user.pointer({ keys: "[/MouseLeft]" });
+  return user;
 }
 
-test("Alt+arrows on the grip move the dock, double-click puts it back", async () => {
-  const user = userEvent.setup();
+test.each([
+  ["left", [10, 380]],
+  ["right", [1015, 380]],
+  ["top", [500, 10]],
+] as const)("dragging the chevron to the %s edge docks the Toolbar there", async (edge, to) => {
   const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-  expect(dockOffset(container)).toEqual({ x: "0px", y: "0px" });
+  render(<DevViewportSwitcher />);
+  expect(dock().dataset.edge).toBe("bottom");
 
-  const grip = screen.getByRole("button", { name: "Move dev tools" });
-  grip.focus();
-  await user.keyboard("{Alt>}{ArrowRight}{ArrowDown}{/Alt}");
-  expect(dockOffset(container)).toEqual({ x: "8px", y: "8px" });
+  await dragChevron([712, 732], [to[0], to[1]]);
+
+  expect(dock().dataset.edge).toBe(edge);
+  expect(saved().edge).toBe(edge);
   expect(
-    JSON.parse(window.localStorage.getItem("devbelt:position")!),
-  ).toEqual({
-    x: 8,
-    y: 8,
-  });
-
-  await user.keyboard("{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}");
-  expect(dockOffset(container).x).toBe("48px");
-
-  await user.dblClick(grip);
-  expect(dockOffset(container)).toEqual({ x: "0px", y: "0px" });
-  expect(window.localStorage.getItem("devbelt:position")).toBeNull();
-  unplace();
-});
-
-test("plain arrows still walk the toolbar and don't move the dock", async () => {
-  const user = userEvent.setup();
-  const { container } = render(<DevViewportSwitcher />);
-  screen.getByRole("button", { name: "Move dev tools" }).focus();
-  await user.keyboard("{ArrowRight}");
-  expect(document.activeElement).not.toBe(
-    screen.getByRole("button", { name: "Move dev tools" }),
-  );
-  expect(dockOffset(container)).toEqual({ x: "0px", y: "0px" });
-});
-
-test("dragging the grip moves the dock and remembers where it landed", async () => {
-  const user = userEvent.setup();
-  const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-  const grip = screen.getByRole("button", { name: "Move dev tools" });
-
-  await user.pointer([
-    {
-      keys: "[MouseLeft>]",
-      target: grip,
-      coords: { clientX: 100, clientY: 100 },
-    },
-    { coords: { clientX: 140, clientY: 70 } },
-  ]);
-  await act(
-    () => new Promise((resolve) => requestAnimationFrame(() => resolve(null))),
-  );
-  await user.pointer({
-    keys: "[/MouseLeft]",
-    coords: { clientX: 140, clientY: 70 },
-  });
-  expect(dockOffset(container)).toEqual({ x: "40px", y: "-30px" });
+    screen.getByRole("toolbar", { name: "Dev tools" }).getAttribute("aria-orientation"),
+  ).toBe(edge === "top" ? "horizontal" : "vertical");
+  // a drag is not a click: the Toolbar stays open
   expect(
-    JSON.parse(window.localStorage.getItem("devbelt:position")!),
-  ).toEqual({
-    x: 40,
-    y: -30,
-  });
+    screen.getByRole("button", { name: "Hide dev tools" }).getAttribute("aria-expanded"),
+  ).toBe("true");
   unplace();
 });
 
-test("the dock can't be dragged out of the window", async () => {
-  const user = userEvent.setup();
+test("a drop keeps its place along the edge, and snaps to the middle when close", async () => {
   const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-  const grip = screen.getByRole("button", { name: "Move dev tools" });
-
-  await user.pointer([
-    {
-      keys: "[MouseLeft>]",
-      target: grip,
-      coords: { clientX: 100, clientY: 100 },
-    },
-    { coords: { clientX: -5000, clientY: -5000 } },
-  ]);
-  await act(
-    () => new Promise((resolve) => requestAnimationFrame(() => resolve(null))),
-  );
-  await user.pointer({
-    keys: "[/MouseLeft]",
-    coords: { clientX: -5000, clientY: -5000 },
-  });
-  // pinned to the window edge: the magnet settles it at the 16px gap
-  expect(dockOffset(container)).toEqual({ x: "-284px", y: "-624px" });
+  render(<DevViewportSwitcher />);
+  await dragChevron([712, 732], [720, 732]);
+  expect(saved()).toBeNull();
+  await dragChevron([712, 732], [812, 732]);
+  expect(saved().edge).toBe("bottom");
+  // the 424px box moved to x=400: (400 - 16) / (1024 - 32 - 424)
+  expect(saved().ratio).toBeCloseTo(384 / 568);
   unplace();
 });
 
-test("a saved position is restored on load", () => {
-  window.localStorage.setItem(
-    "devbelt:position",
-    JSON.stringify({ x: 120, y: -60 }),
-  );
-  const { container } = render(<DevViewportSwitcher />);
-  expect(dockOffset(container)).toEqual({ x: "120px", y: "-60px" });
-});
-
-test("Escape during a drag puts the dock back", async () => {
-  const user = userEvent.setup();
+test("Escape during a drag leaves the Toolbar where it was", async () => {
   const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-  const grip = screen.getByRole("button", { name: "Move dev tools" });
-
-  await user.pointer([
-    {
-      keys: "[MouseLeft>]",
-      target: grip,
-      coords: { clientX: 100, clientY: 100 },
-    },
-    { coords: { clientX: 160, clientY: 60 } },
-  ]);
-  await act(
-    () => new Promise((resolve) => requestAnimationFrame(() => resolve(null))),
-  );
-  expect(dockOffset(container)).toEqual({ x: "60px", y: "-40px" });
-
+  render(<DevViewportSwitcher />);
+  const user = await dragChevron([712, 732], [10, 380], false);
+  expect(dock().style.transform).toBe("translate(-702px, -352px)");
   await user.keyboard("{Escape}");
-  expect(dockOffset(container)).toEqual({ x: "0px", y: "0px" });
+  expect(dock().style.transform).toBe("");
   await user.pointer({ keys: "[/MouseLeft]" });
-  expect(window.localStorage.getItem("devbelt:position")).toBeNull();
+  expect(dock().dataset.edge).toBe("bottom");
+  expect(saved()).toBeNull();
   unplace();
 });
 
-async function dragGrip(
-  by: { dx: number; dy: number },
-  options: { release?: boolean; alt?: boolean } = {},
-) {
+test("Alt+arrows on the chevron move the Toolbar, Reset layout puts it back", async () => {
   const user = userEvent.setup();
-  const grip = screen.getByRole("button", { name: "Move dev tools" });
-  if (options.alt) await user.keyboard("{Alt>}");
-  await user.pointer([
-    {
-      keys: "[MouseLeft>]",
-      target: grip,
-      coords: { clientX: 100, clientY: 100 },
-    },
-    { coords: { clientX: 100 + by.dx, clientY: 100 + by.dy } },
-  ]);
-  await act(
-    () => new Promise((resolve) => requestAnimationFrame(() => resolve(null))),
-  );
-  const release = async () => {
-    await user.pointer({ keys: "[/MouseLeft]" });
-    if (options.alt) await user.keyboard("{/Alt}");
-  };
-  if (options.release !== false) await release();
-  return release;
-}
-
-test("the dock snaps its centre to the window's centre and shows a guide", async () => {
   const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
+  render(<DevViewportSwitcher />);
+  screen.getByRole("button", { name: "Hide dev tools" }).focus();
 
-  // 8px right of home: centre 520 vs window centre 512
-  const release = await dragGrip({ dx: 8, dy: 0 }, { release: false });
-  expect(dockOffset(container).x).toBe("0px");
-  expect(
-    container.ownerDocument.querySelector<HTMLElement>("[data-dock-guide='x']")
-      ?.style.left,
-  ).toBe("512px");
-  await release();
-  expect(container.ownerDocument.querySelector("[data-dock-guide]")).toBeNull();
+  await user.keyboard("{Alt>}{ArrowRight}{/Alt}");
+  expect(saved().ratio).toBeCloseTo(0.5 + 8 / 568);
+
+  await user.keyboard("{Alt>}{ArrowUp}{/Alt}");
+  expect(dock().dataset.edge).toBe("top");
+
+  await fromMenu(user, "Reset layout");
+  expect(dock().dataset.edge).toBe("bottom");
+  expect(saved()).toBeNull();
   unplace();
 });
 
-test("the dock snaps to the window's edges and its bottom rest line", async () => {
-  const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-
-  // left edge would land at 24: pulled to 16
-  await dragGrip({ dx: -276, dy: 0 });
-  expect(dockOffset(container).x).toBe("-284px");
-  unplace();
-});
-
-test("the bottom edge snaps back to its resting gap", async () => {
-  const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-  // 8px up from home: bottom 744 vs rest line 752
-  await dragGrip({ dx: 100, dy: -8 });
-  expect(dockOffset(container)).toEqual({ x: "100px", y: "0px" });
-  unplace();
-});
-
-test("far from any line the dock stays where it was dropped", async () => {
-  const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-  await dragGrip({ dx: 120, dy: -200 });
-  expect(dockOffset(container)).toEqual({ x: "120px", y: "-200px" });
-  expect(container.ownerDocument.querySelector("[data-dock-guide]")).toBeNull();
-  unplace();
-});
-
-test("holding Alt turns the magnet off", async () => {
-  const unplace = placeDock();
-  const { container } = render(<DevViewportSwitcher />);
-  await dragGrip({ dx: 8, dy: -8 }, { alt: true });
-  expect(dockOffset(container)).toEqual({ x: "8px", y: "-8px" });
-  unplace();
+test("a saved dock is restored on load", () => {
+  window.localStorage.setItem("devbelt:dock", JSON.stringify({ edge: "left", ratio: 0.2 }));
+  render(<DevViewportSwitcher />);
+  expect(dock().dataset.edge).toBe("left");
 });
 
 test("Copy debug bundle puts page, viewport and problems on the clipboard", async () => {
@@ -703,7 +585,7 @@ test("a pinned debug bundle button confirms the copy", async () => {
   render(<DevViewportSwitcher />);
   await user.click(screen.getByRole("button", { name: "More tools" }));
   await user.click(
-    screen.getByRole("menuitemcheckbox", { name: "Copy debug bundle" }),
+    pin("Copy debug bundle"),
   );
   await user.keyboard("{Escape}");
   await user.click(screen.getByRole("button", { name: "Copy debug bundle" }));
@@ -793,34 +675,6 @@ test("Grab appends recent problems only when the setting is on", async () => {
   expect(grabProps.current?.appendix?.()).toContain("POST /api/v1/pay → 500");
 });
 
-test("waterfall bars are placed by CSS variables on the row and the list", async () => {
-  const user = userEvent.setup();
-  const now = vi.spyOn(Date, "now");
-  now.mockReturnValue(1_000_000);
-  send("GET", "https://api.test/first");
-  now.mockReturnValue(1_000_250);
-  send("GET", "https://api.test/second");
-  now.mockRestore();
-
-  render(<DevViewportSwitcher />);
-  await user.click(screen.getByRole("button", { name: "Network requests" }));
-
-  const list = screen.getByRole("listbox", { name: "Requests" });
-  expect(list.style.getPropertyValue("--span")).not.toBe("");
-  const tracks = [
-    ...list.querySelectorAll<HTMLElement>(
-      "[aria-hidden='true'][style*='--start']",
-    ),
-  ];
-  expect(tracks.map((t) => t.style.getPropertyValue("--start"))).toEqual([
-    "250",
-    "0",
-  ]);
-  expect(tracks.every((t) => t.style.getPropertyValue("--dur") !== "")).toBe(
-    true,
-  );
-});
-
 const windowEl = (name: string) =>
   screen.getByRole("region", { name }) as HTMLElement;
 
@@ -849,7 +703,7 @@ test("the toolbar shows pinned tools only; the rest are in More tools", async ()
     "Console",
     "Copy debug bundle",
     "Display",
-  ].map((name) => screen.getByRole("menuitemcheckbox", { name }));
+  ].map(pin);
   expect(pinned.map((p) => p.getAttribute("aria-checked"))).toEqual([
     "true",
     "true",
@@ -865,8 +719,8 @@ test("pinning a tool puts it on the toolbar and unpinning removes it", async () 
   render(<DevViewportSwitcher />);
 
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "Display" }));
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "Console" }));
+  await user.click(pin("Display"));
+  await user.click(pin("Console"));
   await user.keyboard("{Escape}");
 
   expect(screen.getByRole("button", { name: "Display options" })).toBeTruthy();
@@ -883,10 +737,11 @@ test("unpinning Viewport hides its buttons but the menu still switches it", asyn
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitemcheckbox", { name: "Viewport" }));
+  await user.click(pin("Viewport"));
   expect(screen.queryByRole("button", { name: "iPad" })).toBeNull();
 
-  await user.click(screen.getByRole("menuitemradio", { name: "iPad" }));
+  await user.click(screen.getByRole("tab", { name: "Viewport" }));
+  await user.click(screen.getByRole("radio", { name: "iPad" }));
   expect(screen.getByTitle("iPad viewport")).toBeTruthy();
 });
 
@@ -976,9 +831,9 @@ test("More tools switches between window and popover and remembers it", async ()
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
   const open = async (name: string) => {
-    await user.click(screen.getByRole("button", { name: "More tools" }));
-    await user.click(screen.getByRole("menuitemradio", { name }));
-    // a radio keeps the menu open
+    await pane(user, "General");
+    await user.click(screen.getByRole("radio", { name }));
+    // a radio keeps Settings open
     await user.keyboard("{Escape}");
   };
 
@@ -1008,8 +863,7 @@ test("a saved mode beats the app's default, and Reset layout restores it", async
   await user.click(screen.getByRole("button", { name: "Network requests" }));
   expect(windowEl("Network")).toBeTruthy();
 
-  await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitem", { name: "Reset layout" }));
+  await fromMenu(user, "Reset layout");
   await user.click(screen.getByRole("button", { name: "Network requests" }));
   expect(screen.getByRole("dialog", { name: "Network" })).toBeTruthy();
 });
@@ -1027,8 +881,8 @@ test("More tools opens the debug bundle in an AI tool through its link", async (
     console.error("Boom for the bundle");
   });
 
-  await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitem", { name: "Claude Code" }));
+  await pane(user, "Copy debug bundle");
+  await user.click(screen.getByRole("button", { name: "Claude Code" }));
 
   expect(links).toHaveLength(1);
   expect(links[0]).toMatch(/^claude-cli:\/\/open\?q=/);
@@ -1041,15 +895,15 @@ test("Grab can also open what it copied in an AI tool, and remembers the choice"
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
 
-  await user.click(screen.getByRole("button", { name: "More tools" }));
-  expect(screen.getByRole("menuitemradio", { name: "Copy only" }).getAttribute("aria-checked")).toBe("true");
-  await user.click(screen.getByRole("menuitemradio", { name: "Copy and open in Cursor" }));
+  await pane(user, "Grab element");
+  expect(screen.getByRole("radio", { name: "Copy only" }).getAttribute("aria-checked")).toBe("true");
+  await user.click(screen.getByRole("radio", { name: "Copy and open in Cursor" }));
   expect(window.localStorage.getItem("devbelt:grab-open-in")).toBe("cursor");
   expect(
-    screen.getByRole("menuitemradio", { name: "Copy and open in Cursor" }).getAttribute("aria-checked"),
+    screen.getByRole("radio", { name: "Copy and open in Cursor" }).getAttribute("aria-checked"),
   ).toBe("true");
 
-  await user.click(screen.getByRole("menuitemradio", { name: "Copy only" }));
+  await user.click(screen.getByRole("radio", { name: "Copy only" }));
   expect(window.localStorage.getItem("devbelt:grab-open-in")).toBeNull();
 });
 
@@ -1099,7 +953,7 @@ test("a line separates every two pinned tools", () => {
 const chip = () => screen.getByRole("button", { name: /^(Show|Hide) dev tools$/ });
 // the wrapper around everything but the overlays; by selector, as hidden content is not "accessible"
 const chrome = () =>
-  document.querySelector('[data-dock="toolbar"]')!.parentElement!.parentElement as HTMLElement;
+  document.querySelector('[data-dock="toolbar"]')!.parentElement as HTMLElement;
 
 test("Ctrl+. collapses the toolbar to the chip and brings it back", async () => {
   const user = userEvent.setup();
@@ -1168,15 +1022,41 @@ test("the shortcuts work from a text field, ignore Shift and Alt, and work from 
   expect(chip().getAttribute("aria-expanded")).toBe("true");
 });
 
-test("More tools lists the two shortcuts and runs them", async () => {
+test("Settings lists the two shortcuts and runs them", async () => {
+  const user = userEvent.setup();
+  render(<DevViewportSwitcher />);
+  await pane(user, "General");
+  expect(screen.getByRole("button", { name: "Collapse toolbar" }).textContent).toMatch(/Ctrl\+\./);
+  expect(screen.getByRole("button", { name: "Hide toolbar" }).textContent).toMatch(/Ctrl\+\//);
+
+  await user.click(screen.getByRole("button", { name: "Collapse toolbar" }));
+  expect(chip().getAttribute("aria-expanded")).toBe("false");
+});
+
+test("Settings shows the version and links to the repository", async () => {
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  expect(screen.getByRole("menuitem", { name: /Collapse toolbar/ }).textContent).toMatch(/Ctrl\+\./);
-  expect(screen.getByRole("menuitem", { name: /Hide toolbar/ }).textContent).toMatch(/Ctrl\+\//);
+  const link = screen.getByRole("link", { name: /react-devbelt v\d+\.\d+\.\d+.*Thailand/ });
+  expect(link.getAttribute("href")).toBe("https://github.com/ArtifactyNight/react-devbelt");
+  expect(link.getAttribute("target")).toBe("_blank");
+});
 
-  await user.click(screen.getByRole("menuitem", { name: /Collapse toolbar/ }));
-  expect(chip().getAttribute("aria-expanded")).toBe("false");
+test("Settings search narrows the panes and says when nothing matches", async () => {
+  const user = userEvent.setup();
+  render(<DevViewportSwitcher />);
+  await user.click(screen.getByRole("button", { name: "More tools" }));
+  const search = screen.getByRole("searchbox", { name: "Search settings" });
+  const tabs = () => screen.queryAllByRole("tab").map((tab) => tab.textContent);
+
+  await user.type(search, "ipad");
+  expect(tabs()).toEqual(["Viewport"]);
+  expect(screen.getByRole("radio", { name: "iPad" })).toBeTruthy();
+
+  await user.clear(search);
+  await user.type(search, "zzzz");
+  expect(tabs()).toEqual([]);
+  expect(screen.getByText(/No settings match/)).toBeTruthy();
 });
 
 test("a window's header has no drag icon: the title is the keyboard's move button", async () => {
@@ -1312,8 +1192,7 @@ test("open windows come back after a reload, and Reset layout clears them", asyn
   expect(windowEl("Network")).toBeTruthy();
   expect(windowEl("Console")).toBeTruthy();
 
-  await user.click(screen.getByRole("button", { name: "More tools" }));
-  await user.click(screen.getByRole("menuitem", { name: "Reset layout" }));
+  await fromMenu(user, "Reset layout");
   expect(screen.queryByRole("region", { name: "Network" })).toBeNull();
   expect(screen.queryByRole("region", { name: "Console" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Display options" })).toBeNull();
@@ -1391,15 +1270,15 @@ test("Esc doesn't close a window while Grab is picking", async () => {
   expect(screen.queryByRole("region", { name: "Network" })).toBeNull();
 });
 
-test("Esc closes an open menu first and leaves the window for the next press", async () => {
+test("Esc closes Settings first and leaves the window for the next press", async () => {
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
   await user.click(screen.getByRole("button", { name: "Network requests" }));
   await user.click(screen.getByRole("button", { name: "More tools" }));
-  expect(screen.getByRole("menuitem", { name: "Display" })).toBeTruthy();
+  expect(screen.getByRole("dialog", { name: "Tools" })).toBeTruthy();
 
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("menuitem", { name: "Display" })).toBeNull();
+  expect(screen.queryByRole("dialog", { name: "Tools" })).toBeNull();
   expect(windowEl("Network")).toBeTruthy();
 
   await user.keyboard("{Escape}");

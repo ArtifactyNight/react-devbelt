@@ -43,7 +43,7 @@ export function writeLocale(locale: LocaleOptions, value: string) {
 
 const rowClass = "flex items-center justify-between gap-3 py-1.5";
 const switchClass =
-  "relative inline-flex h-5 w-9 shrink-0 items-center after:absolute after:inset-x-0 after:-inset-y-0.5 rounded-full bg-track p-0.5 transition-colors duration-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus data-checked:bg-inverse data-disabled:opacity-40";
+"relative inline-flex h-5 w-9 shrink-0 items-center after:absolute after:inset-x-0 after:-inset-y-0.5 rounded-full bg-track p-0.5 transition-colors duration-75 focus-visible:outline-none data-checked:bg-inverse data-disabled:opacity-40";
 const thumbClass =
   "block size-4 rounded-full bg-inverse shadow data-checked:bg-surface";
 
@@ -157,7 +157,7 @@ export function DisplayPanel({
             <SegmentedControlItem
               key={code}
               value={code}
-              className="relative z-10 min-w-10 rounded px-2.5 py-1 text-xs font-medium uppercase outline-none focus-visible:outline-2 focus-visible:outline-focus data-checked:text-fg-inverse"
+              className="relative z-10 min-w-10 rounded px-2.5 py-1 text-xs font-medium uppercase outline-none focus-visible:outline-none data-checked:text-fg-inverse"
             >
               {locale === code ? (
                 <motion.span
@@ -212,7 +212,7 @@ export function DisplayPanel({
           </NumberInput>
         </div>
         <Button
-          className="mt-2 inline-flex h-7 w-full items-center justify-center rounded-md border border-line-strong font-medium hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
+          className="mt-2 inline-flex h-7 w-full items-center justify-center rounded-md border border-line-strong font-medium hover:bg-hover focus-visible:outline-none"
           onClick={() => onCustomSize({})}
         >
           Use custom size

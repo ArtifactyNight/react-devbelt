@@ -52,7 +52,7 @@ export {
   type NetworkLogOptions,
 } from "../plugins/network/log";
 export { readJson, readString, storageKey, writeJson, writeString } from "./storage";
-export { DEFAULT_REDACTION_PATTERN, isRedacted, redact, redactedForm } from "./redaction";
+export { DEFAULT_REDACTION_PATTERN, isRedacted, redact, redactedForm, redactText } from "./redaction";
 export {
   clearStorageStore,
   deleteStorageEntry,

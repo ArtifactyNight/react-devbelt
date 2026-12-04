@@ -47,7 +47,7 @@ export function GrabPickNote({
         aria-label={`Add context to ${label}`}
         title={note ? note : "Add context"}
         style={markerStyle}
-        className="pointer-events-auto fixed z-[9999] inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full bg-success-strong px-1.5 font-mono text-[11px] leading-none font-semibold text-fg shadow-md outline-none hover:bg-success focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+        className="pointer-events-auto fixed z-[9999] inline-flex h-6 min-w-6 items-center justify-center gap-0.5 rounded-full bg-success-strong px-1.5 font-mono text-[11px] leading-none font-semibold text-fg shadow-md outline-none hover:bg-success focus-visible:outline-none"
       >
         {index}
         {note ? (
@@ -92,14 +92,14 @@ export function GrabPickNote({
           <Button
             aria-label={`Remove ${label}`}
             onClick={onRemove}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-danger-fg hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
+            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-danger-fg hover:bg-hover focus-visible:outline-none"
           >
             <Trash2Icon className="size-3.5" aria-hidden="true" />
             Remove
           </Button>
           <Button
             onClick={() => onOpenChange(false)}
-            className="inline-flex h-7 items-center rounded-md bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-7 items-center rounded-md bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-none"
           >
             Done
           </Button>

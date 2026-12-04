@@ -21,8 +21,8 @@ It floats over your app. It lives in a **shadow root** with its own stylesheet: 
 
 ## ✨ What you get
 
-- 🌐 **Network**: every `fetch` and XHR, with bodies, a waterfall, cURL / fetch export and replay
-- 🐛 **Console**: `console.error`, `console.warn`, uncaught errors and unhandled rejections, with stacks. Network and Console start empty after a reload unless you turn on **Preserve log**
+- 🌐 **Network**: every `fetch` and XHR, with bodies, a list beside the detail, cURL / fetch export and replay
+- 🐛 **Console**: `console.error`, `console.warn`, uncaught errors and unhandled rejections, with stacks and React owner stacks. Send them to Cursor, Claude Code or Codex to fix. Network and Console start empty after a reload unless you turn on **Preserve log**
 - 📱 **Viewport**: frame the page as a phone, iPad, laptop or custom size (keys `1`–`6`)
 - 🎯 **Grab**: point at an element (key `G`), copy it with its component stack and source location. Turn on **Grab includes errors** in Display to add recent problems
 - 🤖 **Debug bundle**: page, viewport, errors and failed requests in one paste for your AI assistant
@@ -181,8 +181,11 @@ Create the array once at module level, not inside a component. With your own lis
 
 ### 💡 Toolbar tips
 
-- Right-click (or long-press) a pinned tool for its own options (the same section as in More tools) and **Unpin from toolbar**.
-- `Ctrl`/`⌘` + `.` collapses the toolbar to its chip (and brings back a hidden one). `Ctrl`/`⌘` + `/` hides everything, windows included, until you press it again. Both work with focus in a text field or in the framed page, and both are in More tools. Hiding is not saved: a reload shows the toolbar again.
+- Drag the chevron at the end of the toolbar to any window edge; on the left and right the toolbar turns vertical. `Alt`+arrows on the chevron move it, and **Reset layout** puts it back.
+
+- **More tools** opens Settings: search it, open or pin any tool, and change each plugin's options.
+- Right-click (or long-press) a pinned tool for its own options (its own menu section) and **Unpin from toolbar**.
+- `Ctrl`/`⌘` + `.` collapses the toolbar to a small pill (and brings back a hidden one). `Ctrl`/`⌘` + `/` hides everything, windows included, until you press it again. Both work with focus in a text field or in the framed page, and both are in More tools under General. Hiding is not saved: a reload shows the toolbar again.
 - Text that changes while you watch it, such as the request count, the breakpoint readout and the "Copied" confirmations, morphs between values with [Torph](https://torph.lochie.me).
 
 ### 🧩 Opt-in plugins
@@ -236,7 +239,7 @@ breakpoint({ breakpoints: { tablet: "48rem", desktop: 1200 }, base: "xs", outlin
 
 Screenshots are rendered from the DOM with [modern-screenshot](https://github.com/qq15725/modern-screenshot), loaded on first use. No permission prompt. Cross-origin images without CORS headers come out blank.
 
-While recording, the toolbar, its windows and popovers (and the size HUD) are hidden so they stay out of the video, then return when you stop. Turn that off with `capture({ hideWhileRecording: false })`, or per person in More tools ("Hide toolbar while recording", saved, wins over the option). To stop with the toolbar hidden, use the browser's own "Stop sharing" bar, or bring the toolbar back with `Ctrl`/`⌘` + `.`.
+While recording, the toolbar, its windows and popovers are hidden so they stay out of the video, then return when you stop. Turn that off with `capture({ hideWhileRecording: false })`, or per person in More tools ("Hide toolbar while recording", saved, wins over the option). To stop with the toolbar hidden, use the browser's own "Stop sharing" bar, or bring the toolbar back with `Ctrl`/`⌘` + `.`.
 
 Paste a copied screenshot straight into an AI chat.
 
@@ -301,7 +304,7 @@ A plugin can use the same list: `openInAiTool(tool, text)` from `react-devbelt/c
 
 ## 🔒 Security
 
-The toolbar reads request and response **bodies** and console output. Header credentials are masked. Bodies are not.
+The toolbar reads request and response **bodies** and console output. Header credentials are masked. Bodies are not. In console output, JWTs, `Bearer` and `Basic` credentials and values assigned to a secret-looking name are Redacted; other secrets are not detected.
 
 - 🚫 Built for development. Production builds drop it. Don't expose it on shared or demo environments.
 - 👀 Tools offered to browser agents are read-only, apart from changing the viewport. Everything they return is marked as untrusted content.
