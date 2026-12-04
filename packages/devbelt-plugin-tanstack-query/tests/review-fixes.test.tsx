@@ -78,7 +78,7 @@ describe("Redaction of keys", () => {
     await client.fetchQuery({ queryKey: ["x", { token: "bbbbbb" }], queryFn: () => 2 });
     const Window = plugin.window!.Component;
     render(<Window />);
-    const keys = screen.getAllByRole("row").map((r) => r.querySelector(".tq-key")?.textContent);
+    const keys = screen.getAllByRole("option").map((r) => r.querySelector(".tq-key")?.textContent);
     expect(new Set(keys).size).toBe(2);
     const shown = keys[0]!;
     const ok = await call("devbelt_invalidate_tanstack_query", { key: shown });

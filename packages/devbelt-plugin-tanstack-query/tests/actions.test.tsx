@@ -49,13 +49,13 @@ describe("Window actions", () => {
     const todos = counted(["todos"]);
     await todos.run();
     renderWindow();
-    expect(screen.getByRole("row", { name: /\["todos"\]/ }).textContent).toMatch(/1 fetch(?!es)/);
+    expect(screen.getByRole("option", { name: /\["todos"\]/ }).textContent).toMatch(/1 fetch(?!es)/);
 
     fireEvent.click(screen.getByRole("button", { name: /Refetch \["todos"\]/ }));
 
     await waitFor(() => expect(todos.count()).toBe(2));
     await waitFor(() =>
-      expect(screen.getByRole("row", { name: /\["todos"\]/ }).textContent).toMatch(/2 fetches/),
+      expect(screen.getByRole("option", { name: /\["todos"\]/ }).textContent).toMatch(/2 fetches/),
     );
   });
 
@@ -81,7 +81,7 @@ describe("Window actions", () => {
     expect(client.getQueryData(["todos"])).toBeUndefined();
   });
 
-  it("acts only on the row's own query", async () => {
+  it("acts only on the selected query", async () => {
     setup();
     const a = counted(["a"]);
     const b = counted(["b"]);
@@ -89,6 +89,7 @@ describe("Window actions", () => {
     await b.run();
     renderWindow();
 
+    fireEvent.click(screen.getByRole("option", { name: /\["a"\]/ }));
     fireEvent.click(screen.getByRole("button", { name: /Refetch \["a"\]/ }));
 
     await waitFor(() => expect(a.count()).toBe(2));

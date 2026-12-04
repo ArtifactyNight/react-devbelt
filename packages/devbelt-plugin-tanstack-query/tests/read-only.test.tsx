@@ -48,32 +48,32 @@ describe("Window", () => {
     await fail(["user", 7], "boom 500");
     renderWindow();
 
-    const todos = screen.getByRole("row", { name: /\["todos"\]/ });
+    const todos = screen.getByRole("option", { name: /\["todos"\]/ });
     expect(todos.textContent).toMatch(/fresh|stale|inactive/);
     expect(todos.textContent).toMatch(/1 fetch/);
 
-    const user = screen.getByRole("row", { name: /\["user",7\]/ });
+    const user = screen.getByRole("option", { name: /\["user",7\]/ });
     expect(user.textContent).toMatch(/error/);
     expect(user.textContent).toMatch(/boom 500/);
   });
 
   it("updates live as the cache changes", async () => {
     renderWindow();
-    expect(screen.queryByRole("row", { name: /\["late"\]/ })).toBeNull();
+    expect(screen.queryByRole("option", { name: /\["late"\]/ })).toBeNull();
 
     await client.fetchQuery({ queryKey: ["late"], queryFn: () => 1 });
-    expect(await screen.findByRole("row", { name: /\["late"\]/ })).toBeTruthy();
+    expect(await screen.findByRole("option", { name: /\["late"\]/ })).toBeTruthy();
 
     await fail(["late"], "now broken");
     await waitFor(() =>
-      expect(screen.getByRole("row", { name: /\["late"\]/ }).textContent).toMatch(/now broken/),
+      expect(screen.getByRole("option", { name: /\["late"\]/ }).textContent).toMatch(/now broken/),
     );
   });
 
   it("shows a fetching query as fetching", async () => {
     pending(["slow"]);
     renderWindow();
-    expect(screen.getByRole("row", { name: /\["slow"\]/ }).textContent).toMatch(/fetching/);
+    expect(screen.getByRole("option", { name: /\["slow"\]/ }).textContent).toMatch(/fetching/);
   });
 
   it("lists mutations with status and error on the Mutations tab", async () => {
@@ -85,7 +85,7 @@ describe("Window", () => {
     renderWindow();
 
     screen.getByRole("tab", { name: /mutations/i }).click();
-    const row = await screen.findByRole("row", { name: /\["save"\]/ });
+    const row = await screen.findByRole("option", { name: /\["save"\]/ });
     expect(row.textContent).toMatch(/error/);
     expect(row.textContent).toMatch(/save failed/);
   });

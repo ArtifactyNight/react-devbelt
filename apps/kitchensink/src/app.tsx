@@ -161,7 +161,7 @@ function QueryDemo() {
   return (
     <Section
       title="TanStack Query"
-      hint="Open TanStack Query. Queries show their status and fetch count; refetch, invalidate or reset one from its row. The failing query is on purpose."
+      hint="Open TanStack Query. Queries show their status and fetch count; select one to refetch, invalidate or reset it. The failing query is on purpose."
     >
       <button onClick={() => void slow.refetch()}>Fetch the slow query</button>
       <button onClick={() => void queryClient.invalidateQueries({ queryKey: ["todos"] })}>
