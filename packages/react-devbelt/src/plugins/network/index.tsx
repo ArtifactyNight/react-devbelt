@@ -18,7 +18,7 @@ function NetworkBadge() {
   const { total, failed } = useNetworkSummary();
   return total > 0 ? (
     <span
-      className={`min-w-4 text-[10px] tabular-nums ${failed > 0 ? "text-danger-fg" : "text-fg"}`}
+      className={`min-w-[3ch] text-[10px] tabular-nums ${failed > 0 ? "text-danger-fg" : "text-fg"}`}
     >
       <MorphText>{total}</MorphText>
     </span>

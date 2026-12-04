@@ -75,7 +75,7 @@ export function GrabGuide({
         <Button
           aria-label="Show how Grab works"
           onClick={onExpand}
-          className="inline-flex size-6 items-center justify-center rounded-full text-fg-icon hover:bg-hover hover:text-fg focus-visible:outline-2 focus-visible:outline-focus"
+          className="inline-flex size-6 items-center justify-center rounded-full text-fg-icon hover:bg-hover hover:text-fg focus-visible:outline-none"
         >
           <InfoIcon className="size-3.5" aria-hidden="true" />
         </Button>
@@ -117,7 +117,7 @@ export function GrabGuide({
         <span className="text-fg-tertiary">Press G to turn Grab on or off.</span>
         <Button
           onClick={onDismiss}
-          className="inline-flex h-7 items-center rounded-md bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+          className="inline-flex h-7 items-center rounded-md bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-none"
         >
           Got it
         </Button>

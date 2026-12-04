@@ -12,6 +12,7 @@ import { XIcon } from "lucide-react";
 import type { WindowSize } from "../../plugin-api";
 import { PluginBoundary } from "../toolbar/plugin-boundary";
 import { iconButtonClass } from "../primitives/styles";
+import { usePopupSide } from "../toolbar/dock-edge";
 
 const MARGIN = 8;
 
@@ -31,11 +32,15 @@ const findAnchor = (root: Document | ShadowRoot, id: string) =>
   root.querySelector('[data-dock="toolbar"]');
 
 // A press on the toolbar is the toolbar's to handle: its toggle closes this
-// popover, and another tool's toggle replaces it.
+// popover, and another tool's toggle replaces it. A press in Settings leaves it be.
 const onToolbar = (event: Event | undefined) =>
   event
     ?.composedPath()
-    .some((node) => node instanceof Element && node.hasAttribute("data-dock")) ??
+    .some(
+      (node) =>
+        node instanceof Element &&
+        (node.hasAttribute("data-dock") || node.hasAttribute("data-devbelt-settings")),
+    ) ??
   false;
 
 /**
@@ -52,6 +57,7 @@ export function PluginPopover({
   onClose,
   children,
 }: Props) {
+  const side = usePopupSide();
   return (
     <Popover
       open
@@ -67,7 +73,7 @@ export function PluginPopover({
     >
       <PopoverContent
         anchor={findAnchor(root, id)}
-        side="top"
+        side={side}
         align="center"
         sideOffset={12}
         initialFocus="content"
@@ -76,7 +82,7 @@ export function PluginPopover({
         className="m-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface p-0 text-xs text-fg shadow-2xl"
         style={{
           width: `min(${size.width}px, calc(100vw - ${MARGIN * 2}px))`,
-          height: `min(${size.height}px, var(--available-height, 100vh))`,
+          height: `min(${size.height}px, var(--available-height, 100dvh))`,
         }}
       >
         <header className="flex shrink-0 items-center gap-2 border-b border-line bg-surface-header px-2 py-1.5">

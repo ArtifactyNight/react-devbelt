@@ -7,7 +7,7 @@ The whole product: the floating bar and everything it carries, as one thing you 
 _Avoid_: devtools (it is not a replacement for the browser's), dashboard
 
 **Toolbar**:
-The floating bar a person sees and clicks, docked near the bottom of the page. One part of the Belt.
+The floating bar a person sees and clicks, docked to an edge of the window, at the bottom by default. One part of the Belt.
 _Avoid_: dock (that is only its resting position), panel
 
 **Plugin**:
@@ -19,6 +19,10 @@ A Plugin shipped in the main package. It needs no library beyond what the packag
 
 **Package plugin**:
 A Plugin published as its own package because it needs an optional third-party library (for example TanStack Query). That library is its peer dependency.
+
+**Settings**:
+The dialog More tools opens: panes with a search, for the Toolbar and for each Plugin that has options. It is not a Window.
+_Avoid_: preferences, settings window, dropdown
 
 **Item**:
 What a Plugin places on the Toolbar: a button, a toggle, or a custom control.
@@ -61,5 +65,5 @@ Not part of the default Plugin list; the app adds it by name.
 
 ## Flagged ambiguities
 
-- "tool" was used for Plugins, toolbar buttons and Agent tools. Resolved: say Plugin, Item or Agent tool. The menu label "More tools" is user-facing text and stays.
+- "tool" was used for Plugins, toolbar buttons and Agent tools. Resolved: say Plugin, Item or Agent tool. The button label "More tools" is user-facing text and stays.
 - "viewport" named both a size and the iframe. Resolved: the iframe is the **Frame**; "viewport" means the size preset.

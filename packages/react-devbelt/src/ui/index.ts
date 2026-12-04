@@ -7,6 +7,13 @@ export {
   toolbarItemClass,
   tooltipClass,
 } from "./primitives/styles";
+export {
+  SettingsAction,
+  SettingsChoices,
+  SettingsGroup,
+  SettingsRow,
+  SettingsSwitch,
+} from "./settings/parts";
 export { JsonCode } from "./primitives/json-code";
 export { useToolbar } from "./toolbar/context";
 export { MorphText } from "./primitives/morph-text";

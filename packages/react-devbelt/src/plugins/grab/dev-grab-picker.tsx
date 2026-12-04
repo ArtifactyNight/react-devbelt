@@ -692,14 +692,14 @@ export function DevGrabPicker({
           <Button
             aria-label="Copy selection"
             onClick={() => copyPicks()}
-            className="inline-flex h-7 items-center rounded-full bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex h-7 items-center rounded-full bg-inverse px-3 font-medium text-fg-inverse hover:bg-inverse-hover focus-visible:outline-none"
           >
             Copy
           </Button>
           <Button
             aria-label="Cancel grab"
             onClick={() => onDone("cancelled")}
-            className="inline-flex h-7 items-center rounded-full px-3 text-fg-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"
+            className="inline-flex h-7 items-center rounded-full px-3 text-fg-secondary hover:bg-hover focus-visible:outline-none"
           >
             Cancel
           </Button>

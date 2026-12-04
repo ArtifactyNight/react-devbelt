@@ -22,6 +22,7 @@ import {
   presetOf,
   useViewportState,
 } from "../viewport/store";
+import { useVerticalDock } from "../../ui/toolbar/dock-edge";
 
 // The outline is a stylesheet, not per-element edits, so removing it leaves
 // the page exactly as it was. Anything inside the toolbar's host, its container
@@ -111,6 +112,7 @@ export function breakpoint(options: BreakpointOptions = {}) {
   function BreakpointItem() {
     const on = outline.use();
     const width = useWidth();
+    const vertical = useVerticalDock();
     const { active, src, frameVersion } = useViewportState();
     useEffect(() => {
       if (!on) return;
@@ -121,8 +123,10 @@ export function breakpoint(options: BreakpointOptions = {}) {
     }, [on, active, src, frameVersion]);
     return (
       <>
-        <span className="px-2 text-fg tabular-nums">
-          <MorphText>{describe(width)}</MorphText>
+        <span className={`text-fg tabular-nums ${vertical ? "text-[11px]" : "px-2"}`}>
+          <MorphText>
+            {vertical ? resolveBreakpoint(width, breakpoints, base) : describe(width)}
+          </MorphText>
         </span>
         <button
           type="button"

@@ -5,17 +5,13 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
-} from "react";
+  } from "react";
 import { MotionConfig, motion } from "motion/react";
 import { ariaKeyshortcuts } from "@ui-sdk/core/shortcuts";
 import { Button } from "@ui-sdk/react/button";
-import {
-  ToolbarButton,
-  ToolbarSeparator,
-} from "@ui-sdk/react/toolbar";
+import { ToolbarSeparator } from "@ui-sdk/react/toolbar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
-import { ChevronDownIcon, GripVerticalIcon } from "lucide-react";
+import { ChevronDownIcon } from "lucide-react";
 
 import { defaultAiTools, type AiTool } from "../../plugins/ai-handoff/ai-tools";
 import { exposedAgentTools, registerAgentTools } from "../../core/agent-tools";
@@ -24,11 +20,13 @@ import { readString, writeString } from "../../core/storage";
 import { installPlugins } from "../../runtime/install-plugins";
 import type { DevBeltPlugin, ToolbarApi } from "../../plugin-api";
 import { ToolbarContext } from "./context";
+import { DockEdgeContext, isVerticalEdge } from "./dock-edge";
 import { DefaultItem } from "./default-item";
 import { FloatingWindow } from "../window/floating-window";
 import { ItemMenu } from "./item-menu";
 import { ToolbarStrip } from "./toolbar-strip";
-import { MoreMenu } from "./more-menu";
+import { MoreButton } from "./more-button";
+import { SettingsDialog } from "../settings/settings-dialog";
 import { PluginBoundary } from "./plugin-boundary";
 import { PluginPopover } from "../window/plugin-popover";
 import { spring } from "../vendor/fluid-functionalism/springs";
@@ -52,6 +50,11 @@ import {
 import { useDockPosition } from "../window/use-dock-position";
 
 const COLLAPSE_KEY = "collapsed";
+// lucide's chevron points down; expanded it points at the docked edge
+const CHEVRON = { bottom: 0, left: 90, top: 180, right: 270 } as const;
+// Items draw themselves for a row; upright, every button becomes a 32px square column
+const UPRIGHT =
+  "[&_button]:h-auto [&_button]:min-h-8 [&_button]:w-8 [&_button]:flex-col [&_button]:justify-center [&_button]:gap-0.5 [&_button]:px-0 [&_button]:py-1";
 // An open ui-sdk popup (menu, popover, dialog) owns Esc until it has closed.
 const OPEN_POPUP =
   '[data-slot$="-content"][data-open]:not([data-slot="tooltip-content"])';
@@ -115,7 +118,8 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
   );
   // Hidden is for the session only: a reload brings the toolbar back, so it is never lost.
   const [hidden, setHidden] = useState(false);
-  const dock = useDockPosition(collapsed);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const dock = useDockPosition();
   const layout = useDevLayout(plugins, panelMode);
 
   // Latest state for the stable API object and the Esc listener below.
@@ -146,7 +150,11 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
                   return [];
                 }
               }),
-            setHidden: (next) => setHidden(next),
+            closeSettings: () => setSettingsOpen(false),
+            setHidden: (next) => {
+              if (next) setSettingsOpen(false);
+              setHidden(next);
+            },
             isHidden: () => live.current.hidden,
             holdEscape: () => {
               escapeHolds.current++;
@@ -204,13 +212,10 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
       writeString(COLLAPSE_KEY, current ? "0" : "1");
       return !current;
     });
-  const toggleHidden = () => setHidden((current) => !current);
-
-  // Overlays stay while the toolbar is hidden (the device Frame is the page), but the toolbar's
-  // own pop-ups, like the size HUD, go: they mark themselves `data-devbelt-hud`.
-  useEffect(() => {
-    mount?.container.toggleAttribute("data-devbelt-hidden", hidden);
-  }, [mount, hidden]);
+  const toggleHidden = () => {
+    setSettingsOpen(false);
+    setHidden((current) => !current);
+  };
 
   // ⌘. collapses to the chip (or brings back a hidden toolbar); ⌘/ hides everything.
   // They also arrive as events from the viewport frame.
@@ -233,6 +238,11 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
       window.removeEventListener(HIDE_EVENT, hide);
     };
   }, []);
+
+  const { edge } = dock;
+  const vertical = isVerticalEdge(edge);
+  const popupSide = ({ top: "bottom", bottom: "top", left: "right", right: "left" } as const)[edge];
+  const separator = `bg-pressed ${vertical ? "h-px w-4 shrink-0" : "h-4 w-px max-sm:mx-0.5"}`;
 
   const run = (plugin: DevBeltPlugin) => {
     if (!api) return;
@@ -263,6 +273,24 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
         )}
 
         <div style={{ display: hidden ? "none" : "contents" }}>
+        <DockEdgeContext.Provider value={edge}>
+        <SettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          plugins={plugins}
+          isPinned={layout.isPinned}
+          mode={layout.mode}
+          onMode={layout.setMode}
+          onCollapse={toggleCollapsed}
+          onHide={toggleHidden}
+          onRun={run}
+          onPin={layout.setPinned}
+          onReset={() => {
+            layout.reset();
+            dock.reset();
+          }}
+        />
+
         {popover?.window ? (
           <PluginPopover
             key={popover.id}
@@ -306,131 +334,37 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
           );
         }) : null}
 
-        {dock.guides.x !== null ? (
-          <div
-            data-react-grab-ignore
-            data-dock-guide="x"
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-y-0 z-[9999] w-px bg-accent/70"
-            style={{ left: dock.guides.x }}
-          />
-        ) : null}
-        {dock.guides.y !== null ? (
-          <div
-            data-react-grab-ignore
-            data-dock-guide="y"
-            aria-hidden="true"
-            className="pointer-events-none fixed inset-x-0 z-[9999] h-px bg-accent/70"
-            style={{ top: dock.guides.y }}
-          />
-        ) : null}
-
         <div
           ref={dock.dockRef}
-          className="pointer-events-none fixed inset-0 z-[10000] [translate:var(--dock-x)_var(--dock-y)]"
-          style={
-            {
-              "--dock-x": `${dock.position.x}px`,
-              "--dock-y": `${dock.position.y}px`,
-            } as CSSProperties
-          }
+          data-react-grab-ignore
+          data-dock="toolbar"
+          data-edge={edge}
+          className="fixed z-[10000] h-max w-max transition-[top,right,bottom,left] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+          style={dock.style}
         >
-          <motion.div
-            data-react-grab-ignore
-            data-dock="chip"
-            initial={false}
-            animate={{ y: collapsed ? 0 : "-3.25rem" }}
-            transition={spring.moderate}
-            className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[10000] mx-auto flex w-fit"
+          {/* the shape is react-grab's toolbar (MIT): one pill with the collapse chevron at its
+              end, which folds to a small pill */}
+          <div
+            className={`flex items-center bg-surface-glass text-xs text-fg shadow-float backdrop-blur-lg backdrop-saturate-150 transition-[padding,border-radius] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${vertical ? "flex-col" : ""} rounded-full p-1 ${collapsed ? "duration-[140ms]" : "duration-[220ms]"}`}
           >
-            <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button
-                  onPointerDown={dock.startDrag}
-                  aria-label={collapsed ? "Show dev tools" : "Hide dev tools"}
-                  aria-expanded={!collapsed}
-                  aria-keyshortcuts={ariaKeyshortcuts(COLLAPSE_SHORTCUT)}
-                  onClick={toggleCollapsed}
-                />
-              }
-              className="pointer-events-auto flex h-7 w-fit items-center justify-center gap-1.5 rounded-full bg-surface-glass px-3 text-xs font-medium text-fg shadow-float backdrop-blur-lg backdrop-saturate-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            <div
+              className={`grid transition-[grid-template-columns,grid-template-rows,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+                vertical
+                  ? collapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]"
+                  : collapsed ? "grid-cols-[0fr]" : "grid-cols-[1fr]"
+              } ${collapsed ? "pointer-events-none opacity-0 duration-[140ms]" : "opacity-100 duration-[220ms]"}`}
             >
-              <motion.span
-                initial={false}
-                animate={{ rotate: collapsed ? 180 : 0 }}
-                transition={spring.fast}
-                className="inline-flex"
-              >
-                <ChevronDownIcon className="size-3.5 text-fg-icon" aria-hidden="true" />
-              </motion.span>
-              {collapsed ? (
-                <motion.span
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={spring.fast}
-                  className="inline-flex items-center gap-1.5"
+              <div className="min-h-0 min-w-0 overflow-hidden">
+                <ToolbarStrip
+                  aria-label="Dev tools"
+                  orientation={vertical ? "vertical" : "horizontal"}
+                  inert={collapsed}
+                  className={`relative flex items-center [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${
+                    vertical
+                      ? `max-h-[calc(100dvh-6rem)] w-max flex-col gap-1 overflow-y-auto overscroll-y-contain ${UPRIGHT}`
+                      : "w-max max-w-[calc(100vw-4.5rem)] gap-1 overflow-x-auto overscroll-x-contain max-sm:gap-0"
+                  }`}
                 >
-                  {plugins.map((plugin) =>
-                    plugin.ChipStatus ? (
-                      <PluginBoundary key={plugin.id} plugin={plugin.id}>
-                        <plugin.ChipStatus />
-                      </PluginBoundary>
-                    ) : null,
-                  )}
-                </motion.span>
-              ) : null}
-            </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={8} className={`${tooltipClass} flex-col items-start`}>
-              <span className="flex items-center gap-2">
-                {collapsed ? "Show the toolbar" : "Collapse the toolbar"}
-                <kbd className={kbdClass}>{collapseLabel()}</kbd>
-              </span>
-              <span className="flex items-center gap-2 text-fg-secondary">
-                Hide everything
-                <kbd className={kbdClass}>{hideLabel()}</kbd>
-              </span>
-            </TooltipContent>
-            </Tooltip>
-          </motion.div>
-
-          <motion.div
-            data-react-grab-ignore
-            data-dock="toolbar"
-            initial={false}
-            // out of sight below the screen edge, home indicator included
-            animate={{ y: collapsed ? "calc(100% + 1rem + env(safe-area-inset-bottom))" : 0 }}
-            transition={collapsed ? spring.slow.exit : spring.slow}
-            className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[10000] mx-auto w-fit"
-          >
-          <ToolbarStrip
-            aria-label="Dev tools"
-            inert={collapsed}
-            className="pointer-events-auto relative flex w-fit max-w-[calc(100vw-1rem)] items-center gap-1 max-sm:gap-0 overflow-x-auto overscroll-x-contain rounded-full bg-surface-glass p-1 text-xs text-fg shadow-float backdrop-blur-lg backdrop-saturate-150 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <ToolbarButton
-                    aria-label="Move dev tools"
-                    onPointerDown={dock.startDrag}
-                    onKeyDown={dock.onKeyDown}
-                    onDoubleClick={dock.reset}
-                  />
-                }
-                className="inline-flex h-8 w-6 cursor-grab touch-none items-center max-sm:hidden justify-center rounded-full text-fg-icon select-none focus-visible:outline-2 focus-visible:outline-focus active:cursor-grabbing"
-              >
-                <GripVerticalIcon className="size-4" aria-hidden="true" />
-              </TooltipTrigger>
-              <TooltipContent
-                side="top"
-                sideOffset={8}
-                className={tooltipClass}
-              >
-                Drag to move · Alt+arrows nudge · double-click to reset
-              </TooltipContent>
-            </Tooltip>
-
             {pinned.map((plugin, index) => (
               <PluginBoundary key={plugin.id} plugin={plugin.id}>
                 <ItemMenu
@@ -450,35 +384,86 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
                   )}
                 </ItemMenu>
                 {index < pinned.length - 1 ? (
-                  <ToolbarSeparator className="h-4 w-px bg-pressed max-sm:mx-0.5" />
+                  <ToolbarSeparator className={separator} />
                 ) : null}
               </PluginBoundary>
             ))}
 
-            <ToolbarSeparator className="mx-1 h-4 w-px bg-pressed max-sm:mx-0.5" />
+            <ToolbarSeparator className={`${separator} ${vertical ? "my-1" : "mx-1"}`} />
 
-            <MoreMenu
-              plugins={plugins}
-              isPinned={layout.isPinned}
-              mode={layout.mode}
-              onMode={layout.setMode}
-              onCollapse={toggleCollapsed}
-              onHide={toggleHidden}
-              onRun={run}
-              onPin={layout.setPinned}
-              onReset={layout.reset}
-            />
+            <MoreButton open={settingsOpen} onOpen={() => setSettingsOpen(true)} />
 
             {plugins.map((plugin) =>
               plugin.Status ? (
                 <PluginBoundary key={plugin.id} plugin={plugin.id}>
-                  <plugin.Status />
+                  {/* a readout is too wide for the upright Toolbar: still read out, not drawn */}
+                  <div className={vertical ? "sr-only" : "contents"}>
+                    <plugin.Status />
+                  </div>
                 </PluginBoundary>
               ) : null,
             )}
-          </ToolbarStrip>
-          </motion.div>
+                </ToolbarStrip>
+              </div>
+            </div>
+            <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  onPointerDown={dock.startDrag}
+                  onKeyDown={dock.onKeyDown}
+                  aria-label={collapsed ? "Show dev tools" : "Hide dev tools"}
+                  aria-expanded={!collapsed}
+                  aria-keyshortcuts={ariaKeyshortcuts(COLLAPSE_SHORTCUT)}
+                  onClick={toggleCollapsed}
+                />
+              }
+              className={`flex shrink-0 cursor-grab touch-none select-none items-center justify-center gap-1.5 rounded-full text-xs font-medium text-fg hover:bg-hover focus-visible:outline-none active:cursor-grabbing ${
+                collapsed
+                  ? vertical ? "h-12 w-8" : "h-8 min-w-12 px-3"
+                  : vertical ? "h-6 w-8" : "h-8 w-6"
+              }`}
+            >
+              <motion.span
+                initial={false}
+                animate={{ rotate: CHEVRON[edge] + (collapsed ? 180 : 0) }}
+                transition={spring.fast}
+                className="inline-flex"
+              >
+                <ChevronDownIcon className="size-3.5 text-fg-icon" aria-hidden="true" />
+              </motion.span>
+              {collapsed && !vertical ? (
+                <motion.span
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={spring.fast}
+                  className="inline-flex items-center gap-1.5"
+                >
+                  {plugins.map((plugin) =>
+                    plugin.ChipStatus ? (
+                      <PluginBoundary key={plugin.id} plugin={plugin.id}>
+                        <plugin.ChipStatus />
+                      </PluginBoundary>
+                    ) : null,
+                  )}
+                </motion.span>
+              ) : null}
+            </TooltipTrigger>
+            <TooltipContent side={popupSide} sideOffset={8} className={`${tooltipClass} flex-col items-start`}>
+              <span className="flex items-center gap-2">
+                {collapsed ? "Show the toolbar" : "Collapse the toolbar"}
+                <kbd className={kbdClass}>{collapseLabel()}</kbd>
+              </span>
+              <span className="flex items-center gap-2 text-fg-secondary">
+                Hide everything
+                <kbd className={kbdClass}>{hideLabel()}</kbd>
+              </span>
+              <span className="text-fg-secondary max-sm:hidden">Drag to any edge · Alt+arrows move</span>
+            </TooltipContent>
+            </Tooltip>
+          </div>
         </div>
+        </DockEdgeContext.Provider>
         </div>
       </ToolbarPortal>
       </MotionConfig>

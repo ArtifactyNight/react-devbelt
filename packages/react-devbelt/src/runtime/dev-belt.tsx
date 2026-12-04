@@ -1,6 +1,6 @@
 "use client";
 
-import { lazy, Suspense, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 
 import type { AiTool } from "../plugins/ai-handoff/ai-tools";
 import type { DevBeltPlugin } from "../plugin-api";
@@ -35,14 +35,40 @@ export type DevBeltProps = {
   enabled?: boolean;
 };
 
+// Fetched as soon as the app imports this module, not at the first render. Not `React.lazy`:
+// once its fallback has shown, Suspense holds the content back for about 300ms.
+function preload<Module extends { default: unknown }>(load: () => Promise<Module>) {
+  let loaded: Module["default"] | null = null;
+  const listeners = new Set<() => void>();
+  if (typeof window !== "undefined") {
+    load().then(
+      (module) => {
+        loaded = module.default;
+        for (const listener of listeners) listener();
+      },
+      (error) => console.error("devbelt: the toolbar failed to load", error),
+    );
+  }
+  return {
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get: () => loaded,
+  };
+}
+
 // Decided at build time, so a production build drops the import() and never
 // emits the toolbar chunk (ui-sdk panels, highlight.js, react-grab) at all.
-const ToolbarImpl =
+const toolbar =
   process.env.NODE_ENV !== "production"
-    ? lazy(() => import("../ui/toolbar/toolbar-entry"))
+    ? preload(() => import("../ui/toolbar/toolbar-entry"))
     : null;
 
 const noopSubscribe = () => () => {};
+const nothing = () => null;
 
 /**
  * The dev toolbar. Renders nothing in production builds and on the server.
@@ -55,15 +81,14 @@ export function DevBelt({
   aiTools,
   enabled = true,
 }: DevBeltProps) {
-  const isClient = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
+  // null on the server and while hydrating, and until the toolbar has arrived
+  const ToolbarImpl = useSyncExternalStore(
+    toolbar?.subscribe ?? noopSubscribe,
+    toolbar?.get ?? nothing,
+    nothing,
   );
-  if (!ToolbarImpl || !isClient || !enabled) return null;
+  if (!ToolbarImpl || !enabled) return null;
   return (
-    <Suspense fallback={null}>
-      <ToolbarImpl plugins={plugins} isolation={isolation} panelMode={panelMode} aiTools={aiTools} />
-    </Suspense>
+    <ToolbarImpl plugins={plugins} isolation={isolation} panelMode={panelMode} aiTools={aiTools} />
   );
 }

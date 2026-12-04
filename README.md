@@ -19,7 +19,7 @@ It floats over your app, inside a shadow root with its own stylesheet, so your C
 
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/network.png" alt="The Belt over a page, with the Network window open showing requests and a waterfall" width="900">
+<img src="https://raw.githubusercontent.com/ArtifactyNight/react-devbelt/main/docs/images/network.png" alt="The Belt over a page, with the Network window open showing requests" width="900">
 
 </div>
 
@@ -35,8 +35,8 @@ It floats over your app, inside a shadow root with its own stylesheet, so your C
 
 ## ✨ What you get
 
-- 🌐 **Network**: every `fetch` and XHR, with bodies, a waterfall, cURL export and replay
-- 🐛 **Console**: errors, warnings and unhandled rejections, with stacks
+- 🌐 **Network**: every `fetch` and XHR, with bodies, a list beside the detail, cURL export and replay
+- 🐛 **Console**: errors, warnings and unhandled rejections, with stacks and React owner stacks; send them to an AI tool to fix
 - 📱 **Viewport**: frame the page as a phone, iPad or laptop (keys `1`–`6`)
 - 🎯 **Grab**: point at an element (key `G`) and copy it with its component stack and source location
 - 🤖 **Debug bundle** and **Agent tools**: page state in one paste for your AI assistant, and readable by browser agents through WebMCP and `window.devbelt`
@@ -100,7 +100,7 @@ Options for each plugin, `<DevBelt>` props and AI tools are in the [guide](docs/
 
 ## 🔒 Security
 
-The toolbar reads request and response **bodies** and console output. Header credentials are masked; bodies are not. Don't expose it on shared or demo environments.
+The toolbar reads request and response **bodies** and console output. Header credentials are masked; bodies are not. Console output has recognised secrets Redacted. Don't expose it on shared or demo environments.
 
 Agent tools are read-only unless you set `agent: { write: true }` on a plugin. Values whose key looks secret (`token`, `password`, `auth`, `jwt`, `key`…) are redacted everywhere.
 

@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { DevBeltPlugin, ToolbarApi } from "../../plugin-api";
 import { toolbarItemClass, tooltipClass } from "../primitives/styles";
 import { MorphText } from "../primitives/morph-text";
+import { usePopupSide, useVerticalDock } from "./dock-edge";
 
 const FLASH_MS = 1_500;
 
@@ -23,6 +24,8 @@ export function DefaultItem({
   onToggle: () => void;
   api: ToolbarApi;
 }) {
+  const side = usePopupSide();
+  const vertical = useVerticalDock();
   const [flash, setFlash] = useState<string | null>(null);
   const label = plugin.label ?? plugin.name;
   const { Badge, Hint } = plugin;
@@ -44,7 +47,7 @@ export function DefaultItem({
           {plugin.icon}
           {Badge ? <Badge /> : null}
         </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={8} className={tooltipClass}>
+        <TooltipContent side={side} sideOffset={8} className={tooltipClass}>
           {plugin.window.title ?? plugin.name}
           {Hint ? <Hint /> : null}
         </TooltipContent>
@@ -74,13 +77,13 @@ export function DefaultItem({
         >
           {plugin.icon}
           {flash ? (
-            <span>
+            <span className={vertical ? "sr-only" : undefined}>
               <MorphText>{flash}</MorphText>
             </span>
           ) : null}
           {Badge ? <Badge /> : null}
         </TooltipTrigger>
-        <TooltipContent side="top" sideOffset={8} className={tooltipClass}>
+        <TooltipContent side={side} sideOffset={8} className={tooltipClass}>
           {plugin.description ?? plugin.name}
         </TooltipContent>
       </Tooltip>

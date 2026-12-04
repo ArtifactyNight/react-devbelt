@@ -30,7 +30,7 @@ import {
   menuIndicatorClass,
   menuItemClass,
   menuLabelClass,
-} from "../../ui/toolbar/more-menu";
+} from "../../ui/toolbar/menu-styles";
 import { MorphText } from "../../ui/primitives/morph-text";
 import { toolbarItemClass, tooltipClass } from "../../ui/primitives/styles";
 import { createFlash } from "../ai-handoff";
@@ -43,6 +43,8 @@ import {
   takeScreenshot,
   type Region,
 } from "./screenshot";
+import { usePopupSide, useVerticalDock } from "../../ui/toolbar/dock-edge";
+import { SettingsAction, SettingsGroup, SettingsRow, SettingsSwitch } from "../../ui/settings/parts";
 
 export type CaptureOptions = {
   /** Pixel ratio of screenshots. Default: the screen's, e.g. 2 on a retina display. */
@@ -292,6 +294,8 @@ function makeRegionOverlay(scale: number | undefined) {
 
 function makeItem({ scale, hideWhileRecording = true }: CaptureOptions) {
   return function CaptureItem() {
+    const side = usePopupSide();
+    const vertical = useVerticalDock();
     const api = useToolbar();
     const current = useRecording();
     const picking = useSelecting();
@@ -310,7 +314,7 @@ function makeItem({ scale, hideWhileRecording = true }: CaptureOptions) {
           >
             <CameraIcon className="size-4" aria-hidden="true" />
           </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={8} className={tooltipClass}>
+          <TooltipContent side={side} sideOffset={8} className={tooltipClass}>
             Copy a screenshot of the page
           </TooltipContent>
         </Tooltip>
@@ -327,7 +331,7 @@ function makeItem({ scale, hideWhileRecording = true }: CaptureOptions) {
           >
             <CropIcon className="size-4" aria-hidden="true" />
           </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={8} className={tooltipClass}>
+          <TooltipContent side={side} sideOffset={8} className={tooltipClass}>
             Drag over the page to copy a screenshot of that region
           </TooltipContent>
         </Tooltip>
@@ -352,15 +356,76 @@ function makeItem({ scale, hideWhileRecording = true }: CaptureOptions) {
                 <CircleIcon className="size-4" aria-hidden="true" />
               )}
             </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={8} className={tooltipClass}>
+            <TooltipContent side={side} sideOffset={8} className={tooltipClass}>
               {current ? "Stop and save the recording" : "Record the screen as a video"}
             </TooltipContent>
           </Tooltip>
         ) : null}
         {line ? (
-          <span className="px-2 text-fg">
+          <span className={vertical ? "sr-only" : "px-2 text-fg"}>
             <MorphText>{line}</MorphText>
           </span>
+        ) : null}
+      </>
+    );
+  };
+}
+
+function makeSettings({ scale, hideWhileRecording = true }: CaptureOptions) {
+  return function CaptureSettings() {
+    const api = useToolbar();
+    const current = useRecording();
+    const hide = useSavedHide() ?? hideWhileRecording;
+    // the Settings window gets out of the way before the page is captured
+    const then = (act: () => void) => () => {
+      api.closeSettings();
+      act();
+    };
+    return (
+      <>
+        <SettingsGroup title="Screenshot">
+          <SettingsAction
+            label="Copy screenshot"
+            icon={<CopyIcon className={menuIconClass} aria-hidden="true" />}
+            onClick={then(() => void screenshot("copy", false, scale))}
+          />
+          <SettingsAction
+            label="Screenshot a region"
+            icon={<CropIcon className={menuIconClass} aria-hidden="true" />}
+            onClick={then(() => setSelecting(true))}
+          />
+          <SettingsAction
+            label="Save screenshot"
+            icon={<DownloadIcon className={menuIconClass} aria-hidden="true" />}
+            onClick={then(() => void screenshot("download", false, scale))}
+          />
+          <SettingsAction
+            label="Save full-page screenshot"
+            icon={<ArrowDownToLineIcon className={menuIconClass} aria-hidden="true" />}
+            onClick={then(() => void screenshot("download", true, scale))}
+          />
+        </SettingsGroup>
+        {canRecord() ? (
+          <SettingsGroup title="Recording">
+            <SettingsAction
+              label={current ? "Stop recording" : "Record screen"}
+              icon={
+                current ? (
+                  <SquareIcon className={`${menuIconClass} fill-current`} aria-hidden="true" />
+                ) : (
+                  <CircleIcon className={menuIconClass} aria-hidden="true" />
+                )
+              }
+              onClick={then(() => void toggleRecording(api, hideWhileRecording))}
+            />
+            <SettingsRow label="Hide toolbar while recording">
+              <SettingsSwitch
+                label="Hide toolbar while recording"
+                checked={hide}
+                onCheckedChange={setSavedHide}
+              />
+            </SettingsRow>
+          </SettingsGroup>
         ) : null}
       </>
     );
@@ -466,6 +531,7 @@ export function capture(options: CaptureOptions = {}) {
     Item: makeItem(options),
     Overlay: makeRegionOverlay(options.scale),
     MenuSection: makeMenuSection(options),
+    settings: { Component: makeSettings(options), keywords: ["capture", "screenshot", "record", "video", "region", "full-page"] },
     ChipStatus: CaptureChip,
   });
 }

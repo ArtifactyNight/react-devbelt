@@ -28,11 +28,13 @@ import {
   menuIndicatorClass,
   menuItemClass,
   menuLabelClass,
-} from "../../ui/toolbar/more-menu";
+} from "../../ui/toolbar/menu-styles";
 import { kbdClass, toolbarItemClass, tooltipClass } from "../../ui/primitives/styles";
 import { AiToolIcon, handOff } from "../ai-handoff";
 import { presetOf, useViewportState } from "../viewport/store";
 import { DevGrabPicker } from "./dev-grab-picker";
+import { usePopupSide, useVerticalDock } from "../../ui/toolbar/dock-edge";
+import { SettingsChoices } from "../../ui/settings/parts";
 
 const GRAB_KEY = "g";
 const GRAB_TOGGLE_EVENT = "devbelt:grab-toggle";
@@ -127,7 +129,30 @@ function GrabMenuSection() {
   );
 }
 
+function GrabSettings() {
+  const { aiTools } = useToolbar();
+  const chosen = useOpenIn();
+  const value = aiTools.some((tool) => tool.id === chosen) ? chosen! : "none";
+  return (
+    <SettingsChoices
+      title="After grabbing"
+      value={value}
+      onValueChange={(next) => setOpenIn(next === "none" ? null : next)}
+      options={[
+        { value: "none", label: "Copy only", icon: <CopyIcon className={menuIconClass} aria-hidden="true" /> },
+        ...aiTools.map(({ id, label }) => ({
+          value: id,
+          label: `Copy and open in ${label}`,
+          icon: <AiToolIcon id={id} className={menuIconClass} />,
+        })),
+      ]}
+    />
+  );
+}
+
 function GrabItem() {
+  const side = usePopupSide();
+  const vertical = useVerticalDock();
   const { active, result } = useGrab();
   return (
     <Tooltip shortcut={GRAB_KEY}>
@@ -143,13 +168,13 @@ function GrabItem() {
       >
         <CrosshairIcon className="size-4" aria-hidden="true" />
         {result ? (
-          <span>
+          <span className={vertical ? "sr-only" : undefined}>
             <MorphText>{result}</MorphText>
           </span>
         ) : null}
       </TooltipTrigger>
       <TooltipContent
-        side="top"
+        side={side}
         sideOffset={8}
         className={`${tooltipClass} flex-col items-start`}
       >
@@ -217,6 +242,7 @@ export function grab() {
     Item: GrabItem,
     Overlay: GrabOverlay,
     MenuSection: GrabMenuSection,
+    settings: { Component: GrabSettings, keywords: ["after grabbing", "copy", "ai", "element"] },
     run: () => setGrabbing(true),
   });
 }

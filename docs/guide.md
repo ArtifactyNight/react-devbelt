@@ -213,7 +213,7 @@ breakpoint({ breakpoints: { tablet: "48rem", desktop: 1200 }, base: "xs", outlin
 
 Screenshots are rendered from the DOM with [modern-screenshot](https://github.com/qq15725/modern-screenshot), loaded on first use. No permission prompt. Cross-origin images without CORS headers come out blank.
 
-While recording, the toolbar, its windows and popovers (and the size HUD) are hidden so they stay out of the video, then return when you stop. Turn that off with `capture({ hideWhileRecording: false })`, or per person in More tools ("Hide toolbar while recording", saved, wins over the option). To stop with the toolbar hidden, use the browser's own "Stop sharing" bar, or bring the toolbar back with `Ctrl`/`⌘` + `.`.
+While recording, the toolbar, its windows and popovers are hidden so they stay out of the video, then return when you stop. Turn that off with `capture({ hideWhileRecording: false })`, or per person in More tools ("Hide toolbar while recording", saved, wins over the option). To stop with the toolbar hidden, use the browser's own "Stop sharing" bar, or bring the toolbar back with `Ctrl`/`⌘` + `.`.
 
 Paste a copied screenshot straight into an AI chat.
 

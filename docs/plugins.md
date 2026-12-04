@@ -31,7 +31,8 @@ Use it: `<DevBelt plugins={[...defaults, counter()]} />`. Build the list once at
 | `Item` | Your own toolbar item instead of the default button |
 | `Badge`, `Hint` | A count in the default toggle; extra tooltip text |
 | `Overlay` | Rendered over the page, e.g. a picker or a device frame |
-| `MenuSection` | Extra section in the More tools menu (use ui-sdk `Menu*` parts) |
+| `settings` | `{ Component, keywords }`: the plugin's pane in Settings (More tools); lay it out with `SettingsGroup`, `SettingsRow`, `SettingsAction`, `SettingsSwitch` and `SettingsChoices` from `react-devbelt/ui`; `keywords` feed the search |
+| `MenuSection` | Section in the pinned tool's right-click menu (use ui-sdk `Menu*` parts); without `settings`, the plugin's Settings pane offers it as an Options menu |
 | `Status`, `ChipStatus` | Text at the end of the toolbar / in the collapsed chip |
 | `install()` | Runs once per frame, including the viewport iframe. Patch globals, register shortcuts, return a cleanup |
 | `agentTools` | Tools for browser agents (WebMCP) and `window.devbelt`. Mark a tool that changes state with `writes: true` |
@@ -51,7 +52,7 @@ The toolbar's stylesheet is compiled once and only contains the Tailwind classes
 
 ## The toolbar API
 
-Inside any plugin component, `useToolbar()` gives you `openWindow(id)`, `closeWindow(id)`, `toggleWindow(id)`, `debugContext()`, `debugSections()`, `aiTools` (the AI tools the app offers; pass one to `openInAiTool` from `react-devbelt/core` to open a prompt in it), `setHidden(hidden)` / `isHidden()` (hide the toolbar, its windows and popovers, and show them again: whoever hides it shows it again), `holdEscape()` (an overlay that handles Esc calls it so the toolbar doesn't close windows underneath) and `container` / `root` (where the toolbar renders). `run(api)` and agent tools receive the same object.
+Inside any plugin component, `useToolbar()` gives you `openWindow(id)`, `closeWindow(id)`, `toggleWindow(id)`, `closeSettings()` (call it from a `settings` pane before acting on the page), `debugContext()`, `debugSections()`, `aiTools` (the AI tools the app offers; pass one to `openInAiTool` from `react-devbelt/core` to open a prompt in it), `setHidden(hidden)` / `isHidden()` (hide the toolbar, its windows and popovers, and show them again: whoever hides it shows it again), `holdEscape()` (an overlay that handles Esc calls it so the toolbar doesn't close windows underneath) and `container` / `root` (where the toolbar renders). `run(api)` and agent tools receive the same object.
 
 ## Sharing state and capturing early
 

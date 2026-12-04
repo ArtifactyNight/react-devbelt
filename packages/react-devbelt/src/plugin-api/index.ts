@@ -23,6 +23,8 @@ export interface ToolbarApi {
   debugSections(): string[];
   /** The AI tools the app offers for "open in …" (the `aiTools` prop). Pass one to `openInAiTool`. */
   aiTools: readonly AiTool[];
+  /** Closes the Settings window. Call it from a `settings` pane before acting on the page. */
+  closeSettings(): void;
   /** Overlays that handle Esc themselves call this; the returned function releases it. */
   holdEscape(): () => void;
   /**
@@ -106,7 +108,15 @@ export interface DevBeltPlugin {
 
   /** Rendered over the page in the top window, e.g. a picker or a device frame. */
   Overlay?: ComponentType;
-  /** Rendered inside the More tools menu. Use ui-sdk `Menu*` parts. */
+  /**
+   * This plugin's pane in the Settings window (More tools). Lay it out with `SettingsGroup` and
+   * its rows from `react-devbelt/ui`. `keywords` are extra words the Settings search finds it by.
+   */
+  settings?: { Component: ComponentType; keywords?: string[] };
+  /**
+   * Rendered in the right-click menu of the pinned tool. Use ui-sdk `Menu*` parts. Without
+   * `settings`, the plugin's Settings pane offers it as an Options menu.
+   */
   MenuSection?: ComponentType;
   /** Rendered at the end of the toolbar, e.g. the current frame size. */
   Status?: ComponentType;
