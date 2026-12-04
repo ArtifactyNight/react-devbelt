@@ -1,7 +1,11 @@
+import { readString, writeString } from "./storage";
+
 type Options<T> = {
   max: number;
   // sessionStorage key; omit to keep the log in memory only
   persistKey?: string;
+  // let the person choose whether the log is saved; off until they turn it on
+  preserveChoice?: boolean;
   // how many of the newest entries to save, default all
   maxSaved?: number;
   // shrinks an entry before it is saved
@@ -47,6 +51,10 @@ export function createHostStore<T extends { id: number }>(
 ) {
   const key = `__devbeltStore:${name}`;
 
+  const preserveName = `preserve-log:${name}`;
+  const preserving = () =>
+    !options.preserveChoice || readString(preserveName) === "on";
+
   function state(): State<T> {
     const host = hostWindow() as Window & { [k: string]: State<T> | undefined };
     if (!host[key]) {
@@ -71,6 +79,11 @@ export function createHostStore<T extends { id: number }>(
   function load(host: Window): T[] {
     if (!options.persistKey) return [];
     try {
+      if (!preserving()) {
+        // drop what an earlier page saved, so turning this on never revives it
+        host.sessionStorage.removeItem(options.persistKey);
+        return [];
+      }
       const raw = host.sessionStorage.getItem(options.persistKey);
       const parsed: unknown = raw ? JSON.parse(raw) : [];
       // A value saved by another version or by hand may not be a list.
@@ -82,7 +95,7 @@ export function createHostStore<T extends { id: number }>(
   }
 
   function writeNow(s: State<T>) {
-    if (!options.persistKey || !s.saveQueued) return;
+    if (!options.persistKey || !s.saveQueued || !preserving()) return;
     s.saveQueued = false;
     window.clearTimeout(s.saveTimer);
     const newest = s.entries.slice(0, options.maxSaved ?? s.entries.length);
@@ -157,6 +170,24 @@ export function createHostStore<T extends { id: number }>(
       return () => {
         s.listeners.delete(listener);
       };
+    },
+    getPreserve(): boolean {
+      return typeof window !== "undefined" && preserving();
+    },
+    setPreserve(on: boolean) {
+      const s = state();
+      writeString(preserveName, on ? "on" : null);
+      if (on) {
+        s.saveQueued = true;
+        writeNow(s);
+      } else if (options.persistKey) {
+        try {
+          hostWindow().sessionStorage.removeItem(options.persistKey);
+        } catch {
+          // storage unavailable; nothing was saved
+        }
+      }
+      for (const listener of s.listeners) listener();
     },
     getSnapshot(): T[] {
       return typeof window === "undefined" ? (EMPTY as T[]) : state().entries;

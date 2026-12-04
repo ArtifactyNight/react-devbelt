@@ -10,6 +10,7 @@ import {
   formatEntryForAgent,
   getNetworkEntries,
   installNetworkLog,
+  setNetworkPreserve,
   replayEntry,
 } from "./log";
 
@@ -190,7 +191,16 @@ test("replay sends the same request again and logs it", () => {
   });
 });
 
-test("the log survives a full reload and marks interrupted requests", async () => {
+test("a reload starts with an empty log unless Preserve log is on", () => {
+  request("get", "https://api.test/gone");
+  window.dispatchEvent(new Event("pagehide"));
+  expect(window.sessionStorage.getItem("devbelt:network-log")).toBeNull();
+  delete (window as unknown as Record<string, unknown>)["__devbeltStore:network"];
+  expect(getNetworkEntries()).toEqual([]);
+});
+
+test("a preserved log survives a full reload and marks interrupted requests", async () => {
+  setNetworkPreserve(true);
   vi.useFakeTimers();
   try {
     request("get", "https://api.test/done");
@@ -216,6 +226,7 @@ test("the log survives a full reload and marks interrupted requests", async () =
 });
 
 test("clearing the log clears what was saved too", async () => {
+  setNetworkPreserve(true);
   vi.useFakeTimers();
   try {
     request("get", "https://api.test/a");
@@ -230,6 +241,7 @@ test("clearing the log clears what was saved too", async () => {
 });
 
 test("leaving the page saves at once, without waiting for the delay", () => {
+  setNetworkPreserve(true);
   request("get", "https://api.test/now");
   window.dispatchEvent(new Event("pagehide"));
   const saved = JSON.parse(window.sessionStorage.getItem("devbelt:network-log")!);
@@ -237,6 +249,7 @@ test("leaving the page saves at once, without waiting for the delay", () => {
 });
 
 test("only the newest 100 requests are saved", async () => {
+  setNetworkPreserve(true);
   vi.useFakeTimers();
   try {
     for (let i = 0; i < 120; i++) request("get", `https://api.test/${i}`);

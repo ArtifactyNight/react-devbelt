@@ -1,6 +1,7 @@
 "use client";
 
 import { MiddleTruncate } from "../../ui/primitives/middle-truncate";
+import { PreserveToggle } from "../../ui/primitives/preserve-toggle";
 import {
   memo,
   useEffect,
@@ -54,9 +55,11 @@ import {
   formatAsFetch,
   formatEntryForAgent,
   getNetworkEntries,
+  getNetworkPreserve,
   getServerNetworkEntries,
   prettyBody,
   replayEntry,
+  setNetworkPreserve,
   statusReason,
   subscribeNetworkLog,
   type CopyParts,
@@ -619,6 +622,13 @@ export function NetworkPanel() {
             </Toggle>
           ))}
         </ToggleGroup>
+        <div className="ms-auto">
+          <PreserveToggle
+            subscribe={subscribeNetworkLog}
+            get={getNetworkPreserve}
+            set={setNetworkPreserve}
+          />
+        </div>
       </div>
       <NetworkList
         visible={visible}

@@ -22,6 +22,7 @@ const MAX_MESSAGE = 8_000;
 const log = createHostStore<ConsoleEntry>("console", {
   max: MAX_ENTRIES,
   persistKey: "devbelt:console-log",
+  preserveChoice: true,
   maxSaved: 100,
   deferPublish: true,
 });
@@ -30,6 +31,8 @@ export const subscribeConsoleLog = log.subscribe;
 export const getConsoleEntries = log.getSnapshot;
 export const getServerConsoleEntries = log.getServerSnapshot;
 export const clearConsoleLog = log.clear;
+export const getConsolePreserve = log.getPreserve;
+export const setConsolePreserve = log.setPreserve;
 
 function formatArg(arg: unknown): string {
   if (arg instanceof Error) return arg.stack ?? `${arg.name}: ${arg.message}`;

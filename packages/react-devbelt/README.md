@@ -22,7 +22,7 @@ It floats over your app. It lives in a **shadow root** with its own stylesheet: 
 ## ✨ What you get
 
 - 🌐 **Network**: every `fetch` and XHR, with bodies, a waterfall, cURL / fetch export and replay
-- 🐛 **Console**: `console.error`, `console.warn`, uncaught errors and unhandled rejections, with stacks
+- 🐛 **Console**: `console.error`, `console.warn`, uncaught errors and unhandled rejections, with stacks. Network and Console start empty after a reload unless you turn on **Preserve log**
 - 📱 **Viewport**: frame the page as a phone, iPad, laptop or custom size (keys `1`–`6`)
 - 🎯 **Grab**: point at an element (key `G`), copy it with its component stack and source location
 - 🤖 **Debug bundle**: page, viewport, errors and failed requests in one paste for your AI assistant

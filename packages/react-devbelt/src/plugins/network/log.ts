@@ -46,6 +46,7 @@ const clip = (text: string | null) =>
 const log = createHostStore<NetworkEntry>("network", {
   max: MAX_ENTRIES,
   persistKey: "devbelt:network-log",
+  preserveChoice: true,
   maxSaved: MAX_SAVED_ENTRIES,
   trim: (e) => ({
     ...e,
@@ -62,6 +63,8 @@ export const subscribeNetworkLog = log.subscribe;
 export const getNetworkEntries = log.getSnapshot;
 export const getServerNetworkEntries = log.getServerSnapshot;
 export const clearNetworkLog = log.clear;
+export const getNetworkPreserve = log.getPreserve;
+export const setNetworkPreserve = log.setPreserve;
 
 export type NetworkLogOptions = {
   /**

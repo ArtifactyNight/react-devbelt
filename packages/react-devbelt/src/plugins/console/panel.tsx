@@ -10,11 +10,14 @@ import {
   clearConsoleLog,
   formatConsoleForAgent,
   getConsoleEntries,
+  getConsolePreserve,
   getServerConsoleEntries,
+  setConsolePreserve,
   subscribeConsoleLog,
   type ConsoleEntry,
   type ConsoleLevel,
 } from "./log";
+import { PreserveToggle } from "../../ui/primitives/preserve-toggle";
 import { chipClass, iconButtonClass } from "../../ui/primitives/styles";
 
 const LEVEL_CLASS: Record<ConsoleLevel, string> = {
@@ -102,11 +105,18 @@ export function ConsolePanel() {
             Warnings <span className="tabular-nums">{warnings}</span>
           </Toggle>
         </ToggleGroup>
+        <div className="ms-auto">
+          <PreserveToggle
+            subscribe={subscribeConsoleLog}
+            get={getConsolePreserve}
+            set={setConsolePreserve}
+          />
+        </div>
         <Button
           aria-label="Copy all for AI"
           title="Copy the listed messages for an AI assistant"
           disabled={visible.length === 0}
-          className={`${iconButtonClass} ms-auto disabled:opacity-40`}
+          className={`${iconButtonClass} disabled:opacity-40`}
           onClick={() =>
             navigator.clipboard.writeText(formatConsoleForAgent(visible))
           }
