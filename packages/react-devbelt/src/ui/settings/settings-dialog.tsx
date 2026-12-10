@@ -8,6 +8,7 @@ import { Menu, MenuContent, MenuTrigger } from "@ui-sdk/react/menu";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import {
   AppWindowIcon,
+  ArrowUpRightIcon,
   LayoutGridIcon,
   MessageSquareIcon,
   SearchIcon,
@@ -182,19 +183,36 @@ function About() {
         href={REPOSITORY}
         target="_blank"
         rel="noreferrer"
-        className="flex flex-col gap-0.5 rounded-[10px] px-2 py-1 hover:bg-hover hover:text-fg focus-visible:outline-none"
+        className="group flex items-center gap-2 rounded-[10px] px-2 py-1.5 transition-colors duration-150 ease-out hover:bg-hover focus-visible:bg-hover focus-visible:outline-none"
       >
-        <span className="tabular-nums">react-devbelt v{version}</span>
-        <span className="flex items-center gap-1">
-          Made in
-          {/* drawn, not the emoji: Windows shows flag emoji as two letters */}
-          <svg viewBox="0 0 9 6" className="h-2.5 w-[15px] shrink-0 rounded-[2px]" aria-hidden="true">
-            <path className="fill-flag-red" d="M0 0h9v6H0z" />
-            <path className="fill-flag-white" d="M0 1h9v4H0z" />
-            <path className="fill-flag-blue" d="M0 2h9v2H0z" />
-          </svg>
-          Thailand
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="truncate font-medium text-fg-secondary transition-colors duration-150 ease-out group-hover:text-fg group-focus-visible:text-fg">
+              react-devbelt
+            </span>{" "}
+            <span className="shrink-0 tabular-nums">v{version}</span>
+          </span>{" "}
+          <span className="flex items-center gap-1">
+            Made in
+            {/* drawn, not the emoji: Windows shows flag emoji as two letters */}
+            <svg
+              viewBox="0 0 9 6"
+              className="h-2 w-3 shrink-0 overflow-hidden rounded-[1.5px] outline outline-1 -outline-offset-1 outline-line-strong"
+              aria-hidden="true"
+            >
+              <path className="fill-flag-red" d="M0 0h9v6H0z" />
+              <path className="fill-flag-white" d="M0 1h9v4H0z" />
+              <path className="fill-flag-blue" d="M0 2h9v2H0z" />
+            </svg>
+            Thailand
+          </span>
         </span>
+        {/* only on hover or focus: says the row is a link and that it leaves the toolbar */}
+        <ArrowUpRightIcon
+          className="size-3.5 shrink-0 -translate-x-0.5 translate-y-0.5 opacity-0 transition-[opacity,translate] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:translate-0 group-hover:opacity-100 group-focus-visible:translate-0 group-focus-visible:opacity-100 motion-reduce:translate-0"
+          aria-hidden="true"
+        />
+        <span className="sr-only">(opens on GitHub)</span>
       </a>
     </footer>
   );
