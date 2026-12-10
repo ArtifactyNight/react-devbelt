@@ -14,7 +14,7 @@ From your project's folder:
 npx react-devbelt init
 ```
 
-It reads your project (Next.js App or Pages Router, Vite, Create React App), installs `react-devbelt` with the package manager your lockfile uses, and wires up the toolbar. It asks which opt-in tools to add (Storage, Breakpoint, Capture); pick any and it writes a `devbelt.tsx` that holds the plugin list. It shows every file it will touch and asks first. Anything it can't edit safely, it tells you to do by hand.
+It reads your project (Next.js App or Pages Router, Vite, Create React App), installs `react-devbelt` with the package manager your lockfile uses, and wires up the toolbar. It asks which opt-in tools to add (Storage, Breakpoint, Capture, and TanStack Query when the app uses it); pick any and it writes a `devbelt.tsx` that holds the plugin list. It shows every file it will touch and asks first. Anything it can't edit safely, it tells you to do by hand.
 
 | Flag | What it does |
 | --- | --- |
@@ -24,6 +24,16 @@ It reads your project (Next.js App or Pages Router, Vite, Create React App), ins
 | `--cwd <dir>` | Run in another folder |
 
 Running it again is safe: it only changes what isn't set up yet.
+
+To add or remove opt-in tools later:
+
+```bash
+npx react-devbelt add                 # picker: ticked = in your plugin list, untick to remove
+npx react-devbelt add storage capture # add these, no picker
+npx react-devbelt remove capture
+```
+
+It edits the plugin list in place (`devbelt.tsx`, or your entry file if the list lives there) and installs or uninstalls `devbelt-plugin-tanstack-query` with your package manager; it asks before uninstalling. For TanStack Query it finds your `QueryClient` and imports it; a client created inside a component can't be imported, so it tells you what to write instead. `-y`, `--skip-install` and `--cwd` work here too.
 
 To update later:
 

@@ -144,15 +144,22 @@ export function findFile(cwd: string, candidates: string[]): string | undefined 
   return candidates.find((file) => existsSync(join(cwd, file)));
 }
 
-export function installCommand(manager: PackageManager): [string, string[]] {
+export function installCommand(
+  manager: PackageManager,
+  packages: readonly string[] = ["react-devbelt"],
+): [string, string[]] {
   switch (manager) {
     case "pnpm":
-      return ["pnpm", ["add", "-D", "react-devbelt"]];
+      return ["pnpm", ["add", "-D", ...packages]];
     case "yarn":
-      return ["yarn", ["add", "-D", "react-devbelt"]];
+      return ["yarn", ["add", "-D", ...packages]];
     case "bun":
-      return ["bun", ["add", "-d", "react-devbelt"]];
+      return ["bun", ["add", "-d", ...packages]];
     case "npm":
-      return ["npm", ["install", "-D", "react-devbelt"]];
+      return ["npm", ["install", "-D", ...packages]];
   }
+}
+
+export function uninstallCommand(manager: PackageManager, packages: readonly string[]): [string, string[]] {
+  return manager === "npm" ? ["npm", ["uninstall", ...packages]] : [manager, ["remove", ...packages]];
 }
