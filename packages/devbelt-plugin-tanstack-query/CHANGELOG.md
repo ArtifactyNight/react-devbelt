@@ -1,5 +1,12 @@
 # devbelt-plugin-tanstack-query
 
+## 0.2.1
+
+### Patch Changes
+
+- Updated dependencies [0067333]
+  - react-devbelt@0.8.0
+
 ## 0.2.0
 
 ### Minor Changes
