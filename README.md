@@ -54,7 +54,7 @@ Needs React 19+.
 npx react-devbelt init
 ```
 
-It detects Next.js, Vite or Create React App, installs the package, wires up the toolbar, and shows every file it will touch before asking. `npx react-devbelt upgrade` updates it later.
+It detects Next.js, Vite or Create React App, installs the package, wires up the toolbar, and shows every file it will touch before asking. `npx react-devbelt add` adds or removes opt-in tools later, TanStack Query included, and `npx react-devbelt upgrade` updates it.
 
 Prefer a coding agent or manual setup? See the [guide](docs/guide.md#-install).
 
