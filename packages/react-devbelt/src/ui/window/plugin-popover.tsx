@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
   Popover,
   PopoverClose,
@@ -11,8 +11,9 @@ import { XIcon } from "lucide-react";
 
 import type { WindowSize } from "../../plugin-api";
 import { PluginBoundary } from "../toolbar/plugin-boundary";
+import { surfaceExitClass, surfaceMotionClass } from "../primitives/motion";
 import { iconButtonClass } from "../primitives/styles";
-import { usePopupSide } from "../toolbar/dock-edge";
+import { useDockEdge, usePopupSide } from "../toolbar/dock-edge";
 
 const MARGIN = 8;
 
@@ -23,6 +24,8 @@ type Props = {
   size: WindowSize;
   /** Where the popover points: the plugin's toolbar item, else the toolbar. */
   root: Document | ShadowRoot;
+  /** False plays the close before the popover unmounts itself. */
+  open: boolean;
   onClose: () => void;
   children: ReactNode;
 };
@@ -54,16 +57,26 @@ export function PluginPopover({
   icon,
   size,
   root,
+  open,
   onClose,
   children,
 }: Props) {
   const side = usePopupSide();
+  const edge = useDockEdge();
+  // Closing, the popover stays where it was: its item may be moving away (the toolbar folding
+  // up), and a popover chasing it reads as a slide sideways rather than a close.
+  const anchor = useMemo(() => {
+    const element = findAnchor(root, id);
+    if (open || !element) return element;
+    const rect = element.getBoundingClientRect();
+    return { getBoundingClientRect: () => rect };
+  }, [open, root, id]);
   return (
     <Popover
-      open
+      open={open}
       modal={false}
-      onOpenChange={(open, details) => {
-        if (open) return;
+      onOpenChange={(next, details) => {
+        if (next) return;
         if (details.reason !== "escape-key" && onToolbar(details.event)) {
           details.cancel();
           return;
@@ -72,14 +85,14 @@ export function PluginPopover({
       }}
     >
       <PopoverContent
-        anchor={findAnchor(root, id)}
+        anchor={anchor}
         side={side}
         align="center"
         sideOffset={12}
         initialFocus="content"
         data-react-grab-ignore
         data-devbelt-window={id}
-        className="m-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface p-0 text-xs text-fg shadow-2xl"
+        className={`m-0 flex flex-col overflow-hidden rounded-xl border border-line bg-surface p-0 text-xs text-fg shadow-2xl ${surfaceMotionClass} ${surfaceExitClass[edge]}`}
         style={{
           width: `min(${size.width}px, calc(100vw - ${MARGIN * 2}px))`,
           height: `min(${size.height}px, var(--available-height, 100dvh))`,
