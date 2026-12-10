@@ -24,7 +24,8 @@ It floats over your app. It lives in a **shadow root** with its own stylesheet: 
 - 🌐 **Network**: every `fetch` and XHR, with bodies, a list beside the detail, cURL / fetch export and replay
 - 🐛 **Console**: `console.error`, `console.warn`, uncaught errors and unhandled rejections, with stacks and React owner stacks. Send them to Cursor, Claude Code or Codex to fix. Network and Console start empty after a reload unless you turn on **Preserve log**
 - 📱 **Viewport**: frame the page as a phone, iPad, laptop or custom size (keys `1`–`6`)
-- 🎯 **Grab**: point at an element (key `G`), copy it with its component stack and source location. Turn on **Grab includes errors** in Display to add recent problems
+- 📋 **Grab**: point at an element (key `G`), copy it with its component stack and source location for your AI assistant. Turn on **Grab includes errors** in Display to add recent problems
+- 🧑‍💻 **Open in editor**: point at an element (key `O`) to open its source file at that line in VS Code, Cursor, Zed or WebStorm. Vite and Next.js dev servers need no setup; elsewhere pass `openInEditor({ projectRoot })`
 - 🤖 **Debug bundle**: page, viewport, errors and failed requests in one paste for your AI assistant
 - 🗄️ **Storage** *(opt-in)*: view, edit and clear localStorage, sessionStorage and readable cookies. Secret-looking values are Redacted
 - 📐 **Breakpoint** *(opt-in)*: current breakpoint and width, plus an outline-everything toggle
@@ -146,7 +147,7 @@ createRoot(document.getElementById("root")!).render(
 
 ## 🎛️ Choosing and configuring plugins
 
-You get Viewport, Grab, Network, Console, Display and Copy debug bundle by default. To tune them or add your own, make a **client module** that builds the list once:
+You get Viewport, Grab, Open in editor, Network, Console, Display and Copy debug bundle by default. To tune them or add your own, make a **client module** that builds the list once:
 
 ```tsx
 // devbelt.tsx
@@ -157,6 +158,7 @@ import {
   consolePlugin,
   viewport,
   grab,
+  openInEditor,
   bundle,
   display,
 } from "react-devbelt/plugins";
@@ -167,6 +169,7 @@ export const plugins =
     : [
         viewport(),
         grab(),
+        openInEditor(),
         network({
           // header values are masked in the log; say what a replay should send
           replayHeaders: (name) =>
@@ -279,12 +282,12 @@ Its Window has a tab per enabled store (localStorage, sessionStorage and readabl
 | `plugins`   | built-ins  | The tools to show                                                           |
 | `isolation` | `"shadow"` | `"none"` renders in a plain div; import `react-devbelt/styles.css` yourself |
 | `panelMode` | `"window"` | How tools open: `"window"` is a floating window; `"popover"` is a panel on the tool's toolbar item, one at a time. People switch it in More tools, and that choice is remembered |
-| `aiTools` | Cursor, Claude Code, Codex | The AI tools offered by "Open debug bundle in" and Grab's "After grabbing" in More tools. See [AI tools](#-ai-tools) |
+| `aiTools` | Cursor, Claude Code, Codex | The AI tools offered by "Open debug bundle in" in More tools and the Console's "Fix in …". See [AI tools](#-ai-tools) |
 | `enabled`   | `true`     | Switch the toolbar off in development without removing it                   |
 
 ## 🤝 AI tools
 
-**Open debug bundle in** (More tools) and **After grabbing** (a saved choice that also opens what Grab copied) hand a prompt to an AI coding tool on the same machine, through its deep link. The prompt is filled in, not sent. You read it, then press Enter.
+**Open debug bundle in** (More tools) and the Console hand a prompt to an AI coding tool on the same machine, through its deep link. The prompt is filled in, not sent. You read it, then press Enter.
 
 | Tool | Link | Notes |
 | --- | --- | --- |

@@ -37,6 +37,9 @@ Whether Windows open as floating windows or as popovers. The app sets the defaul
 **AI tool**:
 A coding assistant installed on the same machine (Cursor, Claude Code, Codex) that the Belt opens through its deep link with a prompt filled in. Apps can add their own through `aiTools`.
 
+**Editor**:
+The code editor a person edits in by hand (VS Code, Cursor, Zed, WebStorm). The Open in editor Plugin opens an element's source in it. It is not an AI tool, even when the same app is both.
+
 **Overlay**:
 Something a Plugin draws over the page itself, such as the Frame or the Grab picker.
 
