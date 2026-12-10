@@ -1,5 +1,18 @@
 # devbelt-plugin-tanstack-query
 
+## 0.2.2
+
+### Patch Changes
+
+- 87fc149: The Network and TanStack Query lists light the row under the pointer and the selected row with
+  fills that glide from row to row, like the Toolbar's menus, instead of switching instantly.
+  `ListHighlight` is exported from `react-devbelt/ui` so Package plugins can do the same.
+- Updated dependencies [87fc149]
+- Updated dependencies [f16decf]
+- Updated dependencies [1c2b582]
+- Updated dependencies [bbe1587]
+  - react-devbelt@0.9.0
+
 ## 0.2.1
 
 ### Patch Changes

@@ -1,5 +1,29 @@
 # react-devbelt
 
+## 0.9.0
+
+### Minor Changes
+
+- 87fc149: The Network and TanStack Query lists light the row under the pointer and the selected row with
+  fills that glide from row to row, like the Toolbar's menus, instead of switching instantly.
+  `ListHighlight` is exported from `react-devbelt/ui` so Package plugins can do the same.
+- f16decf: A new built-in Plugin, Open in editor (key `O`), opens the source of the element you click in your
+  editor, at the line that renders it:
+
+  - The dev server opens the file (Vite and Next.js need no setup). Without one, pick VS Code,
+    Cursor, Zed or WebStorm in its options and pass `openInEditor({ projectRoot })`.
+  - Elements from `node_modules` open where your own code renders them.
+
+  Grab now only copies, and its Item has a copy icon. Its "Copy and open in" AI tool choice is gone.
+
+### Patch Changes
+
+- 1c2b582: The About row in Settings shows an arrow on hover and focus, so it reads as a link to GitHub.
+- bbe1587: Windows grow in from the docked edge when they open and fade out when they close, and a
+  Window shown as a popover slides back toward the Toolbar instead of following its item when
+  the Toolbar folds up. Moving the Toolbar to another edge and folding it use the same spring
+  timings as the rest of the Belt.
+
 ## 0.8.0
 
 ### Minor Changes
