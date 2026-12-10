@@ -4,7 +4,14 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import { clampLimit, errorResult, text, type AgentTool } from "react-devbelt/core";
 import { definePlugin, type DevBeltPlugin, type ToolbarApi } from "react-devbelt";
-import { chipClass, JsonCode, Listbox, ListboxItem, MorphText } from "react-devbelt/ui";
+import {
+  chipClass,
+  JsonCode,
+  ListHighlight,
+  Listbox,
+  ListboxItem,
+  MorphText,
+} from "react-devbelt/ui";
 
 import {
   dataJson,
@@ -94,12 +101,10 @@ const STYLES = `
 .tq-split{display:grid;flex:1;min-height:0;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-rows:minmax(0,1fr)}
 .tq-list,.tq-side{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--color-track) transparent}
 .tq-list{padding:4px;border-right:1px solid var(--color-line)}
-.tq-list [role="listbox"]{outline:none}
+.tq-list [role="listbox"]{position:relative;outline:none}
 .tq-side{padding:12px}
 .tq-row{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:8px;min-height:34px;padding:4px 10px;overflow:hidden;border-radius:8px;cursor:default}
-.tq-row[data-highlighted]{background:var(--color-hover-subtle)}
 .tq-row[data-s="error"]{background:color-mix(in oklab,var(--color-danger) 10%,transparent)}
-.tq-row[data-selected]{background:var(--color-selected);box-shadow:inset 0 0 0 1px var(--color-accent)}
 .tq-row[data-s="inactive"] .tq-key{color:var(--color-fg-tertiary)}
 .tq-dot{width:7px;height:7px;border-radius:99px;background:var(--tq-c)}
 .tq-key{font-family:ui-monospace,monospace;font-size:11px}
@@ -496,6 +501,12 @@ export function tanstackQuery(queryClient: QueryClient, options: TanstackQueryOp
                 value={shown?.hash ?? null}
                 onValueChange={(value) => setSelected(typeof value === "string" ? value : null)}
               >
+                {/* hover and selection each glide from row to row instead of blinking */}
+                <ListHighlight className="z-0 rounded-[8px]" />
+                <ListHighlight
+                  attr="data-selected"
+                  className="z-0 rounded-[8px] bg-pressed!"
+                />
                 {tab === "queries"
                   ? queries.map((row) => <QueryItem key={row.hash} row={row} />)
                   : mutations.map((row) => <MutationItem key={row.hash} row={row} />)}

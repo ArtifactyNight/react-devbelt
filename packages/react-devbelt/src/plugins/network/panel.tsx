@@ -67,6 +67,7 @@ import {
 import { readJson, writeJson } from "../../core/storage";
 import { JsonCode } from "../../ui/primitives/json-code";
 import { chipClass, iconButtonClass } from "../../ui/primitives/styles";
+import { ListHighlight } from "../../ui/primitives/list-highlight";
 
 const METHOD_CLASS: Record<string, string> = {
   GET: "text-accent-fg",
@@ -385,6 +386,9 @@ function EntryDetail({ entry }: { entry: NetworkEntry }) {
   );
 }
 
+// the selected row: a grey fill one step stronger than hover, above the hover fill
+const SELECTED_FILL = "z-0 rounded-md bg-pressed!";
+
 const NetworkRow = memo(function NetworkRow({
   entry,
 }: {
@@ -394,7 +398,7 @@ const NetworkRow = memo(function NetworkRow({
     <ListboxItem
       value={String(entry.id)}
       label={`${entry.method} ${displayPath(entry.url)}`}
-      className="grid cursor-default grid-cols-[3rem_minmax(0,1fr)_2rem] items-center gap-x-2 rounded-md px-2 py-1.5 font-mono text-[11px] text-fg data-highlighted:bg-hover-subtle data-selected:bg-selected data-selected:ring-1 data-selected:ring-accent data-selected:ring-inset"
+      className="relative grid cursor-default grid-cols-[3rem_minmax(0,1fr)_2rem] items-center gap-x-2 rounded-md px-2 py-1.5 font-mono text-[11px] text-fg"
     >
       <span
         className={`font-semibold ${METHOD_CLASS[entry.method] ?? "text-fg"}`}
@@ -438,8 +442,11 @@ function NetworkList({
           onValueChange={(value) =>
             onSelect(typeof value === "string" ? value : null)
           }
-          className="p-1 outline-none"
+          className="relative p-1 outline-none"
         >
+          {/* hover and selection each glide from row to row instead of blinking */}
+          <ListHighlight />
+          <ListHighlight attr="data-selected" className={SELECTED_FILL} />
           {visible.map((entry) => (
             <NetworkRow key={entry.id} entry={entry} />
           ))}
