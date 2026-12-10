@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
   } from "react";
-import { MotionConfig, motion } from "motion/react";
+import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { ariaKeyshortcuts } from "@ui-sdk/core/shortcuts";
 import { Button } from "@ui-sdk/react/button";
 import { ToolbarSeparator } from "@ui-sdk/react/toolbar";
@@ -39,6 +39,7 @@ import {
   hideLabel,
   installToolbarShortcuts,
 } from "./toolbar-shortcuts";
+import { easeOutClass, foldDurationClass } from "../primitives/motion";
 import { kbdClass, tooltipClass } from "../primitives/styles";
 import { ToolbarPortal, useMount, type Isolation } from "./toolbar-root";
 import {
@@ -124,6 +125,8 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
 
   // Latest state for the stable API object and the Esc listener below.
   const live = useRef({ layout, plugins, aiTools, hidden });
+  // the last plugin shown as a popover, kept so its popover can play its close
+  const [lastPopover, setLastPopover] = useState<DevBeltPlugin | undefined>(undefined);
   const escapeHolds = useRef(0);
   useEffect(() => {
     live.current = { layout, plugins, aiTools, hidden };
@@ -258,6 +261,9 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
   const popoverId =
     layout.mode === "popover" && !collapsed ? layout.layout.open.at(-1) : undefined;
   const popover = popoverId ? byId.get(popoverId) : undefined;
+  // the popover that just closed stays rendered, closed, so it can play its exit
+  if (popover && popover !== lastPopover) setLastPopover(popover);
+  const shownPopover = popover ?? lastPopover;
 
   return (
     <ToolbarContext.Provider value={api}>
@@ -291,20 +297,23 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
           }}
         />
 
-        {popover?.window ? (
+        {shownPopover?.window ? (
           <PluginPopover
-            key={popover.id}
-            id={popover.id}
-            title={popover.window.title ?? popover.name}
-            icon={popover.icon}
-            size={popover.window.size}
+            key={shownPopover.id}
+            id={shownPopover.id}
+            title={shownPopover.window.title ?? shownPopover.name}
+            icon={shownPopover.icon}
+            size={shownPopover.window.size}
             root={api.root}
-            onClose={() => layout.close(popover.id)}
+            open={shownPopover === popover}
+            onClose={() => layout.close(shownPopover.id)}
           >
-            <popover.window.Component />
+            <shownPopover.window.Component />
           </PluginPopover>
         ) : null}
 
+        {/* windows restored on load appear in place; ones opened later grow in */}
+        <AnimatePresence initial={false}>
         {layout.mode === "window" ? layout.layout.open.map((id, index) => {
           const plugin = byId.get(id);
           if (!plugin?.window) return null;
@@ -333,26 +342,27 @@ function TopToolbar({ plugins, isolation, panelMode, aiTools }: ToolbarProps) {
             </FloatingWindow>
           );
         }) : null}
+        </AnimatePresence>
 
         <div
           ref={dock.dockRef}
           data-react-grab-ignore
           data-dock="toolbar"
           data-edge={edge}
-          className="fixed z-[10000] h-max w-max transition-[top,right,bottom,left] duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
+          className="fixed z-[10000] h-max w-max"
           style={dock.style}
         >
           {/* the shape is react-grab's toolbar (MIT): one pill with the collapse chevron at its
               end, which folds to a small pill */}
           <div
-            className={`flex items-center bg-surface-glass text-xs text-fg shadow-float backdrop-blur-lg backdrop-saturate-150 transition-[padding,border-radius] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${vertical ? "flex-col" : ""} rounded-full p-1 ${collapsed ? "duration-[140ms]" : "duration-[220ms]"}`}
+            className={`flex items-center bg-surface-glass text-xs text-fg shadow-float backdrop-blur-lg backdrop-saturate-150 transition-[padding,border-radius] ${easeOutClass} motion-reduce:transition-none ${vertical ? "flex-col" : ""} rounded-full p-1 ${foldDurationClass(collapsed)}`}
           >
             <div
-              className={`grid transition-[grid-template-columns,grid-template-rows,opacity] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none ${
+              className={`grid transition-[grid-template-columns,grid-template-rows,opacity] ${easeOutClass} motion-reduce:transition-none ${foldDurationClass(collapsed)} ${
                 vertical
                   ? collapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]"
                   : collapsed ? "grid-cols-[0fr]" : "grid-cols-[1fr]"
-              } ${collapsed ? "pointer-events-none opacity-0 duration-[140ms]" : "opacity-100 duration-[220ms]"}`}
+              } ${collapsed ? "pointer-events-none opacity-0" : "opacity-100"}`}
             >
               <div className="min-h-0 min-w-0 overflow-hidden">
                 <ToolbarStrip

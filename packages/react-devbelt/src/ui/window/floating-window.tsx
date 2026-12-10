@@ -3,11 +3,14 @@
 import { bindDrag } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { XIcon } from "lucide-react";
+import { motion, useIsPresent, type MotionStyle } from "motion/react";
 import { useEffect, useRef } from "react";
 
 import type { WindowSize } from "../../plugin-api";
 import { iconButtonClass } from "../primitives/styles";
+import { useDockEdge } from "../toolbar/dock-edge";
 import { clampRect, type Rect } from "../toolbar/use-dev-layout";
+import { spring } from "../vendor/fluid-functionalism/springs";
 
 const DRAG_THRESHOLD = 4;
 const STEP = 8;
@@ -16,6 +19,14 @@ const LARGE_STEP = 40;
 const BASE_Z = 9100;
 
 type Edge = "e" | "s" | "se";
+
+// A window grows out of the side the toolbar is docked on, where it was opened from.
+const ORIGIN = {
+  bottom: "50% 100%",
+  top: "50% 0%",
+  left: "0% 50%",
+  right: "100% 50%",
+} as const;
 
 type Props = {
   id: string;
@@ -49,6 +60,10 @@ export function FloatingWindow({
   children,
 }: Props) {
   const ref = useRef<HTMLElement>(null);
+  const edge = useDockEdge();
+  // false while it plays its close: by then the window is gone for people and assistive tech,
+  // so it takes no focus, presses or Esc, and drops out of the accessibility tree
+  const present = useIsPresent();
   const current = useRef(rect);
   const stop = useRef<(() => void) | undefined>(undefined);
 
@@ -138,13 +153,22 @@ export function FloatingWindow({
   const { minWidth, minHeight } = size;
 
   return (
-    <section
+    // Opens on `spring.slow` (a large surface), closes on its quicker exit tween. Only scale and
+    // opacity move, so the CSS-variable position a drag writes is never touched; reduced motion
+    // keeps the fade.
+    <motion.section
       ref={ref}
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.96, transition: spring.slow.exit }}
+      transition={spring.slow}
+      inert={!present}
+      aria-hidden={present ? undefined : true}
       aria-label={title}
       data-react-grab-ignore
       data-devbelt-window={id}
       onPointerDownCapture={onFocus}
-      className="pointer-events-auto fixed top-(--y) left-(--x) flex h-(--h) w-(--w) flex-col overflow-hidden rounded-xl border border-line bg-surface text-xs text-fg shadow-2xl"
+      className="pointer-events-auto fixed top-(--y) aria-hidden:pointer-events-none left-(--x) flex h-(--h) w-(--w) flex-col overflow-hidden rounded-xl border border-line bg-surface text-xs text-fg shadow-2xl"
       style={
         {
           "--x": `${rect.x}px`,
@@ -156,7 +180,8 @@ export function FloatingWindow({
           minWidth: `min(${minWidth}px, calc(100vw - 1rem))`,
           minHeight: `min(${minHeight}px, calc(100dvh - 1rem))`,
           zIndex: BASE_Z + stack,
-        } as React.CSSProperties
+          transformOrigin: ORIGIN[edge],
+        } as MotionStyle
       }
     >
       <header
@@ -194,14 +219,14 @@ export function FloatingWindow({
         // a phone-width window has no width to give, and the strip would swallow scrolls
         className="group absolute inset-y-0 right-0 w-3 cursor-ew-resize touch-none max-sm:hidden"
       >
-        <span className="pointer-events-none absolute inset-y-3 right-0 w-[3px] rounded-full bg-accent opacity-0 transition-opacity duration-75 group-hover:opacity-100 group-active:opacity-100" />
+        <span className="pointer-events-none absolute inset-y-3 right-0 w-[3px] rounded-full bg-accent opacity-0 transition-opacity duration-80 group-hover:opacity-100 group-active:opacity-100" />
       </div>
       <div
         aria-hidden="true"
         onPointerDown={startResize("s")}
         className="group absolute inset-x-0 bottom-0 h-3 cursor-ns-resize touch-none"
       >
-        <span className="pointer-events-none absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-accent opacity-0 transition-opacity duration-75 group-hover:opacity-100 group-active:opacity-100" />
+        <span className="pointer-events-none absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-accent opacity-0 transition-opacity duration-80 group-hover:opacity-100 group-active:opacity-100" />
       </div>
       <div
         aria-hidden="true"
@@ -209,8 +234,8 @@ export function FloatingWindow({
         className="group absolute right-0 bottom-0 size-8 cursor-nwse-resize touch-none"
       >
         {/* the corner arc follows the window's own rounded corner */}
-        <span className="pointer-events-none absolute right-0 bottom-0 size-4 rounded-br-xl border-r-[3px] border-b-[3px] border-accent opacity-0 transition-opacity duration-75 group-hover:opacity-100 group-active:opacity-100" />
+        <span className="pointer-events-none absolute right-0 bottom-0 size-4 rounded-br-xl border-r-[3px] border-b-[3px] border-accent opacity-0 transition-opacity duration-80 group-hover:opacity-100 group-active:opacity-100" />
       </div>
-    </section>
+    </motion.section>
   );
 }

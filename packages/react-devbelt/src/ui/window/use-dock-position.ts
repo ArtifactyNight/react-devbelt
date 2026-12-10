@@ -1,10 +1,12 @@
 "use client";
 
 import { bindDrag } from "@ui-sdk/core";
+import { animate, type AnimationPlaybackControls } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { readJson, writeString, writeJson } from "../../core/storage";
 import { isVerticalEdge, type DockEdge } from "../toolbar/dock-edge";
+import { spring } from "../vendor/fluid-functionalism/springs";
 
 /** Where the Toolbar rests: an edge, and how far along it (0 to 1). */
 export type Dock = { edge: DockEdge; ratio: number };
@@ -20,7 +22,6 @@ const CENTER_SNAP = 24;
 // how far ahead a flick is projected when picking the edge, in milliseconds
 const FLICK_MS = 150;
 // the snap after a drop, from react-grab's toolbar (MIT, https://github.com/aidenybai/react-grab)
-const SNAP = { duration: 250, easing: "cubic-bezier(0.32, 0.72, 0, 1)" };
 
 const EDGES: readonly DockEdge[] = ["top", "bottom", "left", "right"];
 
@@ -75,10 +76,12 @@ export function useDockPosition() {
   const dockRef = useRef<HTMLDivElement>(null);
   const [dock, setDock] = useState<Dock>(read);
   const stopDrag = useRef<(() => void) | undefined>(undefined);
-  // where the dock was let go, so the snap can start from there
+  // where the dock was before a move (or where it was let go), so the move can start from there
   const dropped = useRef<DOMRect | null>(null);
+  const settle = useRef<AnimationPlaybackControls | undefined>(undefined);
 
   const commit = (next: Dock) => {
+    dropped.current ??= dockRef.current?.getBoundingClientRect() ?? null;
     setDock(next);
     write(next);
   };
@@ -88,25 +91,36 @@ export function useDockPosition() {
     if (element) element.style.transform = x || y ? `translate(${x}px, ${y}px)` : "";
   };
 
-  useEffect(() => () => stopDrag.current?.(), []);
+  useEffect(
+    () => () => {
+      stopDrag.current?.();
+      settle.current?.stop();
+    },
+    [],
+  );
 
   useLayoutEffect(() => {
     const from = dropped.current;
     const element = dockRef.current;
     dropped.current = null;
     if (!from || !element) return;
+    settle.current?.stop();
     follow(0, 0);
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const to = element.getBoundingClientRect();
     const x = from.left + from.width / 2 - (to.left + to.width / 2);
     const y = from.top + from.height / 2 - (to.top + to.height / 2);
-    element.animate?.([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], SNAP);
+    if (!x && !y) return;
+    // FLIP: the dock is already at its new place; it slides there from the old one on
+    // `spring.slow`, the tier for the largest surface, with a transform only
+    settle.current = animate(element, { x: [x, 0], y: [y, 0] }, spring.slow);
   }, [dock]);
 
   const startDrag = (event: React.PointerEvent<HTMLElement>) => {
     const element = dockRef.current;
     if (event.button !== 0 || !element) return;
     stopDrag.current?.();
+    settle.current?.stop();
     const box = element.getBoundingClientRect();
     const origin = { x: event.clientX, y: event.clientY };
     let last = { ...origin, time: performance.now() };
