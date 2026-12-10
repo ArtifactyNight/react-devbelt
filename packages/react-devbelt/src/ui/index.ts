@@ -17,6 +17,7 @@ export {
 export { JsonCode } from "./primitives/json-code";
 export { useToolbar } from "./toolbar/context";
 export { MorphText } from "./primitives/morph-text";
+export { ListHighlight } from "./primitives/list-highlight";
 export * from "@ui-sdk/react/button";
 export * from "@ui-sdk/react/checkbox";
 export * from "@ui-sdk/react/input";
