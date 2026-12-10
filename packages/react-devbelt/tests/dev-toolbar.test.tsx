@@ -891,36 +891,36 @@ test("More tools opens the debug bundle in an AI tool through its link", async (
   click.mockRestore();
 });
 
-test("Grab can also open what it copied in an AI tool, and remembers the choice", async () => {
+test("Open in editor is its own Item, and remembers the editor picked in its options", async () => {
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
 
-  await pane(user, "Grab element");
-  expect(screen.getByRole("radio", { name: "Copy only" }).getAttribute("aria-checked")).toBe("true");
-  await user.click(screen.getByRole("radio", { name: "Copy and open in Cursor" }));
-  expect(window.localStorage.getItem("devbelt:grab-open-in")).toBe("cursor");
-  expect(
-    screen.getByRole("radio", { name: "Copy and open in Cursor" }).getAttribute("aria-checked"),
-  ).toBe("true");
-
-  await user.click(screen.getByRole("radio", { name: "Copy only" }));
-  expect(window.localStorage.getItem("devbelt:grab-open-in")).toBeNull();
+  expect(screen.getByRole("button", { name: "Grab element" })).toBeTruthy();
+  await pane(user, "Open in editor");
+  expect(screen.getByRole("radio", { name: "Auto (dev server)" }).getAttribute("aria-checked")).toBe(
+    "true",
+  );
+  await user.click(screen.getByRole("radio", { name: "Cursor" }));
+  expect(window.localStorage.getItem("devbelt:editor")).toBe("cursor");
+  expect(screen.getByRole("radio", { name: "Cursor" }).getAttribute("aria-checked")).toBe("true");
 });
 
 test("right-clicking a pinned tool shows its own options and can unpin it", async () => {
   const user = userEvent.setup();
   render(<DevViewportSwitcher />);
-  const grab = screen.getByRole("button", { name: "Grab element" });
+  const open = screen.getByRole("button", { name: "Open in editor" });
 
-  await user.pointer({ keys: "[MouseRight]", target: grab });
+  await user.pointer({ keys: "[MouseRight]", target: open });
 
   // the tool's own section from More tools, and the basics
-  expect(await screen.findByRole("menuitemradio", { name: "Copy only" })).toBeTruthy();
+  expect(await screen.findByRole("menuitemradio", { name: "Auto (dev server)" })).toBeTruthy();
   expect(screen.getByRole("menuitem", { name: "Run" })).toBeTruthy();
 
   await user.click(screen.getByRole("menuitem", { name: "Unpin from toolbar" }));
-  expect(screen.queryByRole("button", { name: "Grab element" })).toBeNull();
-  expect(JSON.parse(window.localStorage.getItem("devbelt:layout")!).pinned.grab).toBe(false);
+  expect(screen.queryByRole("button", { name: "Open in editor" })).toBeNull();
+  expect(
+    JSON.parse(window.localStorage.getItem("devbelt:layout")!).pinned["open-in-editor"],
+  ).toBe(false);
 });
 
 test("right-clicking a tool with a window can open it", async () => {
@@ -941,13 +941,17 @@ test("a line separates every two pinned tools", () => {
   const toolbar = screen.getByRole("toolbar", { name: "Dev tools" });
   const separators = toolbar.querySelectorAll('[role="separator"]');
   const pinned = Array.from(toolbar.querySelectorAll("[aria-label]")).filter((el) =>
-    ["Viewport", "Grab element", "Network requests", "Console errors and warnings"].includes(
-      el.getAttribute("aria-label") ?? "",
-    ),
+    [
+      "Viewport",
+      "Grab element",
+      "Open in editor",
+      "Network requests",
+      "Console errors and warnings",
+    ].includes(el.getAttribute("aria-label") ?? ""),
   );
-  expect(pinned).toHaveLength(4);
-  // 3 between the 4 tools, and 1 before More tools
-  expect(separators.length).toBe(4);
+  expect(pinned).toHaveLength(5);
+  // 4 between the 5 tools, and 1 before More tools
+  expect(separators.length).toBe(5);
 });
 
 const chip = () => screen.getByRole("button", { name: /^(Show|Hide) dev tools$/ });

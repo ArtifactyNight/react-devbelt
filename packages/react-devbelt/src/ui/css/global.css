@@ -35,6 +35,8 @@
   --palette-amber-soft: var(--color-amber-400);
   --palette-red: color-mix(in srgb, var(--color-red-500) 90%, var(--color-white));
   --palette-red-soft: var(--color-red-400);
+  --palette-violet: var(--color-violet-500);
+  --palette-violet-strong: var(--color-violet-700);
   --palette-violet-soft: var(--color-violet-300);
   --palette-thai-red: #a51931;
   --palette-thai-white: #f4f5f8;
@@ -83,6 +85,11 @@
   --color-accent-strong: var(--palette-blue-strong); /* solid badges that carry white text */
   --color-accent-fg: var(--palette-blue-soft); /* accent-coloured text and icons */
   --color-focus: var(--palette-dim); /* keyboard focus ring */
+
+  /* Editor: Open in editor's picker and Item, so it never reads as Grab's blue. */
+  --color-editor: var(--palette-violet);
+  --color-editor-strong: var(--palette-violet-strong); /* solid labels that carry white text */
+  --color-editor-fg: var(--palette-violet-soft); /* editor-coloured text and icons */
 
   /* Status. Pair `status-*` dots and fills with `status-*-fg` text. */
   --color-success: var(--palette-emerald);

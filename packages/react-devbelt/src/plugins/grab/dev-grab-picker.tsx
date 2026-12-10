@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Button } from "@ui-sdk/react/button";
+import { CodeXmlIcon } from "lucide-react";
 import { createPortal } from "react-dom";
 
 import { useToolbar } from "../../ui/toolbar/context";
@@ -20,6 +21,7 @@ import {
   getElementContext,
   isElementGrabbable,
   type ElementBounds,
+  type ReactGrabElementContext,
 } from "react-grab/primitives";
 
 /**
@@ -28,6 +30,8 @@ import {
  * location for an agent, drag to copy every element in a region, Esc to cancel.
  * ⌘/Ctrl+click collects several elements instead: each gets a numbered marker
  * whose popover takes a note for the AI, and Enter (or Copy) copies them all.
+ * In `open` mode (Open in editor) a click opens the element's source instead:
+ * no copying, no regions, no collected selection.
  * Hit testing crosses into the same-origin viewport iframe from
  * the viewport plugin.
  */
@@ -47,14 +51,24 @@ const SAMPLE_STEP = 16;
 const MAX_REGION_ELEMENTS = 20;
 const MIN_INSIDE_RATIO = 0.6;
 
+/** What the picker did, for the toolbar's result line. */
+export type GrabOutcome = "copied" | "opened" | "failed" | "cancelled";
+
+/** `label` shows on the element, e.g. `Card.tsx:18`; `ok` false means nothing opened. */
+export type OpenOutcome = { ok: boolean; label: string };
+
 type Props = {
+  /** What a click does. Default `copy`. */
+  mode?: "copy" | "open";
+  /** `open` mode: opens the clicked element's source. */
+  onOpen?: (context: ReactGrabElementContext) => Promise<OpenOutcome>;
   // text appended after the grabbed elements, e.g. recent errors
   appendix?: () => string;
   /** Called with the copied text, e.g. to open it in an AI tool. */
   onCopied?: (text: string) => void;
   /** Active device preset label (e.g. "Mobile"), or "Full" when unframed. */
   viewportLabel: string;
-  onDone: (result: "copied" | "failed" | "cancelled") => void;
+  onDone: (result: GrabOutcome) => void;
 };
 
 const toRect = (a: Point, b: Point) => ({
@@ -194,7 +208,8 @@ const reducedMotion = () =>
   typeof matchMedia === "function" &&
   matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-type Highlight = { key: number; bounds: ElementBounds; label: string };
+// `element`, when set, lets the box follow it while the page scrolls
+type Highlight = { key: number; bounds: ElementBounds; label: string; element?: Element };
 
 const SELECTED_FLASH_MS = 900;
 
@@ -205,9 +220,15 @@ function Box({
   bounds,
   label,
   tone,
+  glide = true,
+  color = "accent",
 }: {
   bounds: ElementBounds;
   label?: string;
+  /** Hover only: glide to a new element. Off while following a scroll, so the box stays on it. */
+  glide?: boolean;
+  /** Hover and preview colour: Grab's blue, or Open in editor's violet. */
+  color?: "accent" | "editor";
   tone: "hover" | "preview" | "selected" | "picked";
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -234,13 +255,20 @@ function Box({
     };
   }, [tone]);
   const toneClass = {
-    hover: "border-2 border-accent bg-accent/15",
+    hover:
+      color === "editor"
+        ? "border-2 border-editor bg-editor/15"
+        : "border-2 border-accent bg-accent/15",
     preview: "border border-accent bg-accent/10",
     selected: "border-2 border-success bg-success/20",
     picked: "border-2 border-success border-dashed bg-success/10",
   }[tone];
   const labelClass =
-    tone === "selected" || tone === "picked" ? "bg-success-strong" : "bg-accent-strong";
+    tone === "selected" || tone === "picked"
+      ? "bg-success-strong"
+      : color === "editor"
+        ? "bg-editor-strong"
+        : "bg-accent-strong";
   return (
     <div
       ref={ref}
@@ -254,7 +282,7 @@ function Box({
         borderRadius: bounds.borderRadius,
         // the hover box glides to the next element instead of jumping
         transition:
-          tone === "hover" && !reducedMotion()
+          tone === "hover" && glide && !reducedMotion()
             ? "left 120ms cubic-bezier(0.23, 1, 0.32, 1), top 120ms cubic-bezier(0.23, 1, 0.32, 1), width 120ms cubic-bezier(0.23, 1, 0.32, 1), height 120ms cubic-bezier(0.23, 1, 0.32, 1), border-radius 120ms ease-out"
             : undefined,
       }}
@@ -271,6 +299,8 @@ function Box({
 }
 
 export function DevGrabPicker({
+  mode = "copy",
+  onOpen,
   viewportLabel,
   appendix,
   onCopied,
@@ -280,6 +310,8 @@ export function DevGrabPicker({
   // Grab's own Esc cancels the pick, so the toolbar keeps its hands off Esc.
   useEffect(() => holdEscape(), [holdEscape]);
   const [hover, setHover] = useState<Hover | null>(null);
+  // true after a scroll moved the hover box, until the pointer moves again
+  const [scrolled, setScrolled] = useState(false);
   const [dragStart, setDragStart] = useState<Point | null>(null);
   const [dragEnd, setDragEnd] = useState<Point | null>(null);
   const [preview, setPreview] = useState<Highlight[]>([]);
@@ -310,7 +342,8 @@ export function DevGrabPicker({
       }
       if (event.key === "Enter" && picks.length === 0 && hover && !dragStart) {
         event.preventDefault();
-        void finish([hover.element], "");
+        if (opens) void openSource(hover.element);
+        else void finish([hover.element], "");
         return;
       }
       if (event.key === "Enter" && picks.length > 0) {
@@ -331,6 +364,36 @@ export function DevGrabPicker({
     // copyPicks reads the latest picks through this effect's own deps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onDone, noteFor, picks, hover, dragStart]);
+
+  // The hover box and the copied flash follow their element while the page
+  // (or the framed page) scrolls, instead of staying where they were drawn.
+  useEffect(() => {
+    let frame = 0;
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        setScrolled(true);
+        setHover((prev) =>
+          prev ? { ...prev, bounds: getElementBounds(prev.element) } : prev,
+        );
+        setSelected((prev) =>
+          prev?.map((h) =>
+            h.element ? { ...h, bounds: getElementBounds(h.element) } : h,
+          ) ?? null,
+        );
+      });
+    };
+    const docs = [document, getFrameDocument()].filter(
+      (doc): doc is Document => !!doc,
+    );
+    for (const doc of docs) doc.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const doc of docs) doc.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
 
   // Selected elements can move (scroll, layout): follow them while any exist.
   useEffect(() => {
@@ -480,12 +543,38 @@ export function DevGrabPicker({
           return {
             key,
             bounds,
+            element: el,
             label: `${copied ? "✓ " : ""}${name ? `<${name}>` : tagLabel(el, bounds)}`,
           };
         }),
       );
       window.setTimeout(
         () => onDone(copied ? "copied" : "failed"),
+        SELECTED_FLASH_MS,
+      );
+    } catch {
+      onDone("failed");
+    }
+  };
+
+  const opens = mode === "open" && !!onOpen;
+
+  const openSource = async (element: Element) => {
+    if (!onOpen) return;
+    try {
+      const context = await getElementContext(element);
+      const outcome = await onOpen(context);
+      const bounds = getElementBounds(element);
+      setSelected([
+        {
+          key: 0,
+          bounds,
+          element,
+          label: `${outcome.ok ? "↗ " : ""}${outcome.label}`,
+        },
+      ]);
+      window.setTimeout(
+        () => onDone(outcome.ok ? "opened" : "failed"),
         SELECTED_FLASH_MS,
       );
     } catch {
@@ -543,6 +632,8 @@ export function DevGrabPicker({
   const handlePointerDown = (event: React.PointerEvent) => {
     if (event.button !== 0 || selected) return;
     event.preventDefault();
+    // Open in editor takes one element per click: no region to drag
+    if (opens) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const point = { x: event.clientX, y: event.clientY };
     setDragStart(point);
@@ -551,6 +642,7 @@ export function DevGrabPicker({
 
   const handlePointerMove = (event: React.PointerEvent) => {
     if (selected) return;
+    if (scrolled) setScrolled(false);
     if (dragStart) {
       setDragEnd({ x: event.clientX, y: event.clientY });
       setHover(null);
@@ -576,6 +668,11 @@ export function DevGrabPicker({
     const start = dragStart;
     resetDrag();
     setHover(null);
+    if (opens && !selected && event.button === 0) {
+      const element = pick(event.clientX, event.clientY);
+      if (element) void openSource(element);
+      return;
+    }
     if (!start || selected) return;
     const end = { x: event.clientX, y: event.clientY };
     const area = toRect(start, end);
@@ -668,7 +765,26 @@ export function DevGrabPicker({
             );
           })
         : null}
-      {!selected && picks.length === 0 && !rect ? (
+      {!selected && opens ? (
+        <div
+          data-react-grab-ignore
+          role="note"
+          aria-label="How Open in editor works"
+          className="pointer-events-none fixed inset-x-0 top-4 z-[10000] mx-auto flex w-fit items-center gap-2 rounded-full border border-editor/40 bg-surface px-3.5 py-1.5 text-xs text-fg shadow-2xl"
+        >
+          <CodeXmlIcon className="size-3.5 text-editor-fg" aria-hidden="true" />
+          <span>Click to open in editor</span>
+          <span className="text-fg-disabled" aria-hidden="true">
+            ·
+          </span>
+          <span>Arrows move</span>
+          <span className="text-fg-disabled" aria-hidden="true">
+            ·
+          </span>
+          <span>Esc cancels</span>
+        </div>
+      ) : null}
+      {!selected && !opens && picks.length === 0 && !rect ? (
         <GrabGuide
           expanded={guideOpen}
           onDismiss={() => {
@@ -708,8 +824,10 @@ export function DevGrabPicker({
       {!selected && hover && !rect ? (
         <Box
           bounds={hover.bounds}
-          label={`${tagLabel(hover.element, hover.bounds)} · ${picks.length > 0 ? "⌘/Ctrl+click to add" : "click to copy"}`}
+          label={`${tagLabel(hover.element, hover.bounds)} · ${picks.length > 0 ? "⌘/Ctrl+click to add" : opens ? "click to open" : "click to copy"}`}
           tone="hover"
+          glide={!scrolled}
+          color={opens ? "editor" : "accent"}
         />
       ) : null}
     </>,

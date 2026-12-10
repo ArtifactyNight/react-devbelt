@@ -9,8 +9,8 @@ import type { PanelMode } from "../ui/toolbar/use-dev-layout";
 
 export type DevBeltProps = {
   /**
-   * What the toolbar offers. Default: Viewport, Grab, Network, Console,
-   * Display and Copy debug bundle. Create the array once, at module level.
+   * What the toolbar offers. Default: Viewport, Grab, Open in editor,
+   * Network, Console, Display and Copy debug bundle. Create the array once, at module level.
    */
   plugins?: readonly DevBeltPlugin[];
   /**
@@ -26,7 +26,7 @@ export type DevBeltProps = {
    */
   panelMode?: PanelMode;
   /**
-   * The AI tools offered for "open in …" (Grab, Copy debug bundle). Default:
+   * The AI tools offered for "open in …" (Console, Copy debug bundle). Default:
    * Cursor, Claude Code and Codex. Add your own with `{ id, label, link }`;
    * create the array once, at module level.
    */

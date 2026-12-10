@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@ui-sdk/react/button";
-import { CrosshairIcon, InfoIcon } from "lucide-react";
+import { CopyIcon, InfoIcon } from "lucide-react";
 
 import { readString, writeString } from "../../core/storage";
 import { kbdClass } from "../../ui/primitives/styles";
@@ -58,7 +58,7 @@ export function GrabGuide({
         aria-label="How Grab works"
         className={`${cardClass} flex w-fit items-center gap-2 rounded-full border border-line bg-surface py-1 ps-3.5 pe-1`}
       >
-        <CrosshairIcon className="size-3.5 text-accent-fg" aria-hidden="true" />
+        <CopyIcon className="size-3.5 text-accent-fg" aria-hidden="true" />
         <span>Click to copy</span>
         <span className="text-fg-disabled" aria-hidden="true">
           ·
@@ -91,7 +91,7 @@ export function GrabGuide({
       className={`${cardClass} w-[min(26rem,calc(100vw-2rem))] rounded-xl border border-line bg-surface p-3`}
     >
       <div className="mb-2 flex items-center gap-2">
-        <CrosshairIcon className="size-4 text-accent-fg" aria-hidden="true" />
+        <CopyIcon className="size-4 text-accent-fg" aria-hidden="true" />
         <h2 className="text-sm font-semibold">Grab: copy UI for your AI</h2>
       </div>
       <ul className="space-y-1.5">

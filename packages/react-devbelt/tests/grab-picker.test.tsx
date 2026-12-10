@@ -152,6 +152,36 @@ test("a plain click still copies the one element straight away", async () => {
   );
 });
 
+test("in open mode a click opens the element's source instead of copying it", async () => {
+  const user = userEvent.setup();
+  const onOpen = vi.fn(async (_context: unknown) => ({ ok: true, label: "Card.tsx:18" }));
+  render(
+    <DevGrabPicker mode="open" onOpen={onOpen} viewportLabel="Full" onDone={onDone} />,
+  );
+  const button = target("button", 0, "Save");
+  await click(user, button);
+
+  await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith("opened"));
+  expect(onOpen.mock.calls[0][0]).toMatchObject({ snippet: "<button>Save</button>" });
+  expect(state.copied).toHaveLength(0);
+});
+
+test("in open mode a drag still opens just the element under the pointer", async () => {
+  const user = userEvent.setup();
+  const onOpen = vi.fn(async (_context: unknown) => ({ ok: true, label: "Card.tsx:18" }));
+  render(<DevGrabPicker mode="open" onOpen={onOpen} viewportLabel="Full" onDone={onDone} />);
+  state.under = target("button", 0, "Save");
+  await user.pointer([
+    { keys: "[MouseLeft>]", target: overlay(), coords: { clientX: 10, clientY: 10 } },
+    { target: overlay(), coords: { clientX: 200, clientY: 200 } },
+    { keys: "[/MouseLeft]", target: overlay(), coords: { clientX: 200, clientY: 200 } },
+  ]);
+
+  await vi.waitFor(() => expect(onDone).toHaveBeenCalledWith("opened"));
+  expect(onOpen).toHaveBeenCalledTimes(1);
+  expect(state.copied).toHaveLength(0);
+});
+
 test("⌘+click selects an element and opens a popover for its context", async () => {
   const user = userEvent.setup();
   render(<DevGrabPicker viewportLabel="Full" onDone={onDone} />);
